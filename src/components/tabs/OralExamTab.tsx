@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Circle,
   Eye,
+  FileUp,
   Mic,
   MicOff,
   Plus,
@@ -57,6 +58,7 @@ export const OralExamTab: React.FC = () => {
     reviewCard,
     deleteCard,
     openCreateCardModal,
+    openAutoImportModal,
     showToast,
   } = useApp();
 
@@ -211,14 +213,24 @@ export const OralExamTab: React.FC = () => {
               <strong>{cards.length}</strong> thẻ
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => openCreateCardModal(null)}
-            className="h-10 px-3 rounded-xl bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition"
-          >
-            <Plus className="w-4 h-4" />
-            Tạo thẻ
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => openAutoImportModal('oral')}
+              className="h-10 px-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center gap-1 active:scale-95 transition"
+            >
+              <FileUp className="w-3.5 h-3.5" />
+              + Nạp tự động
+            </button>
+            <button
+              type="button"
+              onClick={() => openCreateCardModal(null)}
+              className="h-10 px-3 rounded-xl bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1 active:scale-95 transition"
+            >
+              <Plus className="w-4 h-4" />
+              Tạo thẻ
+            </button>
+          </div>
         </div>
 
         {/* Filter Mode Pills */}
@@ -487,15 +499,19 @@ export const OralExamTab: React.FC = () => {
             <Sparkles className="w-6 h-6" />
           </div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white">
-            {filterMode === 'due'
-              ? 'Xuất sắc! Đã hoàn thành hết thẻ đến hạn hôm nay'
-              : 'Chưa có thẻ vấn đáp nào trong bộ lọc này'}
+            {cards.length === 0
+              ? 'Kho câu hỏi vấn đáp đang trống'
+              : filterMode === 'due'
+                ? 'Xuất sắc! Đã hoàn thành hết thẻ đến hạn hôm nay'
+                : 'Chưa có thẻ vấn đáp nào trong bộ lọc này'}
           </h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Bạn có thể chuyển sang xem toàn bộ {cards.length} thẻ để ôn trước, hoặc tạo thẻ mới từ các ca trực đã lưu.
+          <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+            {cards.length === 0
+              ? 'Bấm "+ Nạp tự động" để dán ghi chú thô / danh sách câu hỏi hoặc tải file (.txt, .md, .json, .csv), hay tự tạo thẻ mới từ các ca trực đã lưu.'
+              : `Bạn có thể chuyển sang xem toàn bộ ${cards.length} thẻ để ôn trước, hoặc nạp thêm thẻ mới.`}
           </p>
-          <div className="flex items-center justify-center gap-2 pt-1">
-            {filterMode !== 'all' && (
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+            {cards.length > 0 && filterMode !== 'all' && (
               <button
                 type="button"
                 onClick={() => {
@@ -511,8 +527,16 @@ export const OralExamTab: React.FC = () => {
             )}
             <button
               type="button"
+              onClick={() => openAutoImportModal('oral')}
+              className="h-10 px-4 rounded-xl bg-sky-600 text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition"
+            >
+              <FileUp className="w-4 h-4" />
+              + Nạp tự động
+            </button>
+            <button
+              type="button"
               onClick={() => openCreateCardModal(null)}
-              className="h-10 px-4 rounded-xl bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1.5"
+              className="h-10 px-4 rounded-xl bg-teal-600 text-white text-xs font-bold inline-flex items-center gap-1.5 active:scale-95 transition"
             >
               <Plus className="w-4 h-4" />
               Tạo thẻ mới

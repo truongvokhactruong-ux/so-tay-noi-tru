@@ -115,3 +115,28 @@ export interface UserPreferences {
   theme: 'dark' | 'light';
   updatedAt: string;
 }
+
+export type MedCardCategory =
+  | 'cap-cuu-noi'
+  | 'dien-giai'
+  | 'ho-hap-chay-mau'
+  | 'giam-dau'
+  | 'chong-non'
+  | 'khang-sinh'
+  | 'khac';
+
+export interface InternalMedCard {
+  id: string;
+  title: string;
+  category: MedCardCategory;
+  summary: string;
+  protocolSteps: string[];
+  egfrNotes: string;
+  contraindications: string[];
+  tags: string[];
+  pinned: boolean;
+  isDefault?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+

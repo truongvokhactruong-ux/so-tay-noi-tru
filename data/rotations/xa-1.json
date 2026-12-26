@@ -8,28 +8,7 @@
     "Khai khí đạo",
     "Xin định hướng / Bàn giao kíp trực"
   ],
-  "sample_questions": [
-    {
-      "id": "seed-q2-mo-da-day-truoc-xa-tri-dau-co",
-      "rotation_id": "xa-1",
-      "disease_group": "dau-co",
-      "guideline_ref": "NCCN Head & Neck Cancers / ESPEN Oncology Nutrition Guideline",
-      "case_vignette": "Bệnh nhân nam ~57 tuổi, K hạ hầu giai đoạn IVA (cT3N2bM0), dự kiến hóa xạ trị đồng thời (Cisplatin + xạ trị IMRT 70 Gy/35 phân liều) tại khoa Xạ 1. Bệnh nhân nuốt đau và nghẹn thức ăn đặc 2 tháng nay, sụt 7 kg trong 3 tháng (từ 58 kg xuống 51 kg, BMI 18,1 kg/m²), hay ho sặc nhẹ khi uống nước lỏng.",
-      "question": "Anh/chị hãy phân tích chỉ định mở dạ dày nuôi ăn dự phòng trước xạ trị K đầu cổ (Prophylactic Gastrostomy), lựa chọn phương pháp thực hiện an toàn (Pull-PEG vs Push/Mổ mở) và các chống chỉ định cần kiểm tra trước thủ thuật?",
-      "rubric_must_have": [
-        "Nhận diện đủ tiêu chuẩn mở dạ dày nuôi ăn dự phòng theo NCCN/ESPEN: sụt cân nặng trước điều trị (>5% trong 1 tháng hoặc >10% trong 6 tháng — ca này sụt >12%), BMI <18,5 kg/m², nuốt nghẹn/đau nặng, dấu hiệu rối loạn nuốt/nguy cơ hít sặc, hoặc phác đồ hóa xạ trị đồng thời liều cao vùng hạ hầu/khẩu hầu/đáy lưỡi dự kiến gây viêm niêm mạc nặng kéo dài >4 tuần.",
-        "Phân biệt chiến lược Dự phòng (Prophylactic) vs Phản ứng (Reactive): không đặt đại trà mọi bệnh nhân K đầu cổ vì đặt dự phòng kéo dài có thể tăng nguy cơ xơ hóa cơ nuốt lệ thuộc ống lâu dài; chỉ định dự phòng cho nhóm nguy cơ cao như ca này, đồng thời vẫn khuyến khích bệnh nhân tập bài tập nuốt trong suốt quá trình xạ.",
-        "Lựa chọn kỹ thuật tránh gieo rắc tế bào u (Tumor Seeding): với u hạ hầu/thực quản cổ sùi lớn gây hẹp, tránh kỹ thuật kéo ống qua miệng (Pull-PEG) đi ngang qua khối u -> ưu tiên kỹ thuật đẩy trực tiếp qua thành bụng (Push-PEG / RIG dưới hướng dẫn hình ảnh) hoặc mổ mở dạ dày ra da kiểu Stamm/Witzel.",
-        "Đánh giá chuẩn bị trước thủ thuật (XNTP & CKBCNK): đông máu toàn bộ (INR <1,5, tiểu cầu >50–80 G/L), đánh giá giải phẫu dạ dày (tiền sử mổ bụng trên, cắt dạ dày, cổ trướng), nhịn ăn ≥6–8 giờ và kháng sinh dự phòng trước rạch da.",
-        "Kế hoạch chăm sóc & thời điểm xạ trị: theo dõi đau bụng, rò dịch, cho ăn thử từ 12–24 giờ sau đặt ống và tránh trì hoãn ngày khởi xạ quá lâu."
-      ],
-      "red_flags": [
-        "Thực hiện Pull-PEG kéo ống qua khối u vùng hạ hầu/khẩu hầu sùi lớn hoặc hẹp khít -> nguy cơ gieo rắc di căn lỗ mở dạ dày (stomal seeding), chảy máu u hoặc không qua được ống soi gây thủng hầu.",
-        "Thực hiện mở dạ dày qua da khi bệnh nhân có cổ trướng lượng nhiều, rối loạn đông máu chưa điều chỉnh, tăng áp tĩnh mạch cửa nặng (giãn tĩnh mạch thành bụng) hoặc có đại tràng ngang nằm xen giữa dạ dày và thành bụng.",
-        "Để bệnh nhân phụ thuộc hoàn toàn ống mở dạ dày mà không hướng dẫn tập nuốt -> xơ cứng cơ hầu họng dẫn tới mất chức năng nuốt vĩnh viễn sau xạ."
-      ]
-    }
-  ],
+  "sample_questions": [],
   "sample_cases": [
     {
       "id": "seed-case-xa1-dau-co-peg",

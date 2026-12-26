@@ -24,7 +24,12 @@ import {
   type Firestore,
   type Unsubscribe,
 } from 'firebase/firestore';
-import type { AnonymizedCaseRecord, OralExamCard, UserPreferences } from '@/types/clinical';
+import type {
+  AnonymizedCaseRecord,
+  InternalMedCard,
+  OralExamCard,
+  UserPreferences,
+} from '@/types/clinical';
 
 export interface FirebaseRuntimeConfig {
   apiKey: string;
@@ -231,6 +236,20 @@ export async function deleteCardFromFirestore(uid: string, cardId: string): Prom
   await deleteDoc(ref);
 }
 
+export async function pushMedCardToFirestore(uid: string, medCard: InternalMedCard): Promise<void> {
+  const services = initFirebaseServices();
+  if (!services) return;
+  const ref = doc(services.db, 'users', uid, 'medCards', medCard.id);
+  await setDoc(ref, medCard, { merge: true });
+}
+
+export async function deleteMedCardFromFirestore(uid: string, medCardId: string): Promise<void> {
+  const services = initFirebaseServices();
+  if (!services) return;
+  const ref = doc(services.db, 'users', uid, 'medCards', medCardId);
+  await deleteDoc(ref);
+}
+
 export async function pushPreferencesToFirestore(uid: string, prefs: UserPreferences): Promise<void> {
   const services = initFirebaseServices();
   if (!services) return;
@@ -241,25 +260,28 @@ export async function pushPreferencesToFirestore(uid: string, prefs: UserPrefere
 export async function pullUserSnapshotFromFirestore(uid: string): Promise<{
   cases: AnonymizedCaseRecord[];
   cards: OralExamCard[];
+  medCards: InternalMedCard[];
   prefs: UserPreferences | null;
 }> {
   const services = initFirebaseServices();
   if (!services) {
-    return { cases: [], cards: [], prefs: null };
+    return { cases: [], cards: [], medCards: [], prefs: null };
   }
 
-  const [casesSnap, cardsSnap, profileSnap] = await Promise.all([
+  const [casesSnap, cardsSnap, medCardsSnap, profileSnap] = await Promise.all([
     getDocs(collection(services.db, 'users', uid, 'cases')),
     getDocs(collection(services.db, 'users', uid, 'cards')),
+    getDocs(collection(services.db, 'users', uid, 'medCards')),
     getDocs(collection(services.db, 'users', uid, 'profile')),
   ]);
 
   const cases = casesSnap.docs.map((d) => d.data() as AnonymizedCaseRecord);
   const cards = cardsSnap.docs.map((d) => d.data() as OralExamCard);
+  const medCards = medCardsSnap.docs.map((d) => d.data() as InternalMedCard);
   const settingsDoc = profileSnap.docs.find((d) => d.id === 'settings');
   const prefs = settingsDoc ? (settingsDoc.data() as UserPreferences) : null;
 
-  return { cases, cards, prefs };
+  return { cases, cards, medCards, prefs };
 }
 
 export function subscribeCloudCollections(
@@ -267,6 +289,7 @@ export function subscribeCloudCollections(
   handlers: {
     onCases: (cases: AnonymizedCaseRecord[]) => void;
     onCards: (cards: OralExamCard[]) => void;
+    onMedCards: (medCards: InternalMedCard[]) => void;
     onPrefs: (prefs: UserPreferences) => void;
   }
 ): () => void {
@@ -283,6 +306,11 @@ export function subscribeCloudCollections(
     handlers.onCards(list);
   });
 
+  const unsubMedCards = onSnapshot(collection(services.db, 'users', uid, 'medCards'), (snap) => {
+    const list = snap.docs.map((d) => d.data() as InternalMedCard);
+    handlers.onMedCards(list);
+  });
+
   const unsubPrefs = onSnapshot(doc(services.db, 'users', uid, 'profile', 'settings'), (snap) => {
     if (snap.exists()) {
       handlers.onPrefs(snap.data() as UserPreferences);
@@ -292,6 +320,7 @@ export function subscribeCloudCollections(
   return () => {
     unsubCases();
     unsubCards();
+    unsubMedCards();
     unsubPrefs();
   };
 }

@@ -1,8 +1,14 @@
 import { DEFAULT_ACTIVE_ROTATION, type RotationId } from '@/config/rotations';
-import type { AnonymizedCaseRecord, OralExamCard, UserPreferences } from '@/types/clinical';
+import type {
+  AnonymizedCaseRecord,
+  InternalMedCard,
+  OralExamCard,
+  UserPreferences,
+} from '@/types/clinical';
 
 const CASES_KEY = 'ntub_anonymized_cases_v1';
 const CARDS_KEY = 'ntub_fsrs_cards_v1';
+const MED_CARDS_KEY = 'ntub_internal_med_cards_v1';
 const PREFS_KEY = 'ntub_user_prefs_v1';
 
 export function loadLocalCases(): AnonymizedCaseRecord[] | null {
@@ -24,12 +30,18 @@ export function saveLocalCases(cases: AnonymizedCaseRecord[]): void {
   }
 }
 
+export function isLegacySeedOralCard(card: OralExamCard): boolean {
+  return Boolean(card.isSeed || card.id.startsWith('seed-q'));
+}
+
 export function loadLocalCards(): OralExamCard[] | null {
   try {
     const raw = localStorage.getItem(CARDS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as OralExamCard[]) : null;
+    if (!Array.isArray(parsed)) return null;
+    // Strip any previously cached default seed questions so only user-added/imported cards remain
+    return (parsed as OralExamCard[]).filter((c) => !isLegacySeedOralCard(c));
   } catch {
     return null;
   }
@@ -38,6 +50,25 @@ export function loadLocalCards(): OralExamCard[] | null {
 export function saveLocalCards(cards: OralExamCard[]): void {
   try {
     localStorage.setItem(CARDS_KEY, JSON.stringify(cards));
+  } catch {
+    // quota error fallback
+  }
+}
+
+export function loadLocalMedCards(): InternalMedCard[] | null {
+  try {
+    const raw = localStorage.getItem(MED_CARDS_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as InternalMedCard[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLocalMedCards(cards: InternalMedCard[]): void {
+  try {
+    localStorage.setItem(MED_CARDS_KEY, JSON.stringify(cards));
   } catch {
     // quota error fallback
   }
@@ -91,9 +122,12 @@ export function mergeCaseLists(
 export function mergeCardLists(localList: OralExamCard[], cloudList: OralExamCard[]): OralExamCard[] {
   const map = new Map<string, OralExamCard>();
   for (const item of localList) {
-    map.set(item.id, item);
+    if (!isLegacySeedOralCard(item)) {
+      map.set(item.id, item);
+    }
   }
   for (const cloudCard of cloudList) {
+    if (isLegacySeedOralCard(cloudCard)) continue;
     const existing = map.get(cloudCard.id);
     if (!existing) {
       map.set(cloudCard.id, cloudCard);
@@ -106,4 +140,30 @@ export function mergeCardLists(localList: OralExamCard[], cloudList: OralExamCar
     }
   }
   return Array.from(map.values());
+}
+
+export function mergeMedCardLists(
+  localList: InternalMedCard[],
+  cloudList: InternalMedCard[]
+): InternalMedCard[] {
+  const map = new Map<string, InternalMedCard>();
+  for (const item of localList) {
+    map.set(item.id, item);
+  }
+  for (const cloudItem of cloudList) {
+    const existing = map.get(cloudItem.id);
+    if (!existing) {
+      map.set(cloudItem.id, cloudItem);
+      continue;
+    }
+    const existingTime = new Date(existing.updatedAt || 0).getTime();
+    const cloudTime = new Date(cloudItem.updatedAt || 0).getTime();
+    if (cloudTime >= existingTime) {
+      map.set(cloudItem.id, cloudItem);
+    }
+  }
+  return Array.from(map.values()).sort((a, b) => {
+    if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+  });
 }

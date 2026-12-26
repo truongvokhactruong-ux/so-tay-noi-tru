@@ -1,13 +1,14 @@
 import React from 'react';
-import { BookOpenCheck, BrainCircuit, ClipboardPlus } from 'lucide-react';
+import { BookOpenCheck, BrainCircuit, ClipboardPlus, Syringe } from 'lucide-react';
 
-export type ActiveTabId = 'report' | 'oral' | 'journey';
+export type ActiveTabId = 'report' | 'oral' | 'internal' | 'journey';
 
 interface BottomNavProps {
   activeTab: ActiveTabId;
   onChangeTab: (tab: ActiveTabId) => void;
   dueCount: number;
   caseCount: number;
+  medCardCount: number;
 }
 
 export const BottomNav: React.FC<BottomNavProps> = ({
@@ -15,6 +16,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   onChangeTab,
   dueCount,
   caseCount,
+  medCardCount,
 }) => {
   const items: Array<{
     id: ActiveTabId;
@@ -36,6 +38,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       badgeTone: 'bg-rose-500 text-white',
     },
     {
+      id: 'internal',
+      label: 'Trực Nội',
+      icon: <Syringe className="w-5 h-5" />,
+      badge: medCardCount > 0 ? medCardCount : undefined,
+      badgeTone: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300',
+    },
+    {
       id: 'journey',
       label: 'Hành Trình',
       icon: <BookOpenCheck className="w-5 h-5" />,
@@ -46,10 +55,10 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
   return (
     <nav
-      aria-label="Điều hướng chính"
+      aria-label="Điều hướng chính 4 tab"
       className="fixed bottom-0 inset-x-0 z-30 pb-safe border-t border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-night-950/95 backdrop-blur-xl shadow-ios-bar"
     >
-      <div className="mx-auto max-w-xl grid grid-cols-3 px-2 pt-1.5">
+      <div className="mx-auto max-w-xl grid grid-cols-4 px-1.5 pt-1.5">
         {items.map((item) => {
           const isActive = activeTab === item.id;
           return (
@@ -67,13 +76,13 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 {item.icon}
                 {item.badge !== undefined && (
                   <span
-                    className={`absolute -top-1.5 -right-3.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${item.badgeTone}`}
+                    className={`absolute -top-1.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center ${item.badgeTone}`}
                   >
                     {item.badge > 99 ? '99+' : item.badge}
                   </span>
                 )}
               </div>
-              <span className={`mt-1 text-[11px] ${isActive ? 'font-bold' : 'font-medium'}`}>
+              <span className={`mt-1 text-[10px] sm:text-[11px] truncate max-w-full ${isActive ? 'font-bold' : 'font-medium'}`}>
                 {item.label}
               </span>
               {isActive && (

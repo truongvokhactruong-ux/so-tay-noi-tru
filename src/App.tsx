@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
+import { AutoImportModal } from '@/components/AutoImportModal';
 import { BottomNav, type ActiveTabId } from '@/components/BottomNav';
 import { CreateCardModal } from '@/components/CreateCardModal';
 import { RotationPickerSheet } from '@/components/RotationPickerSheet';
 import { SyncSettingsModal } from '@/components/SyncSettingsModal';
 import { TopBar } from '@/components/TopBar';
+import { InternalCallTab } from '@/components/tabs/InternalCallTab';
 import { JourneyTab } from '@/components/tabs/JourneyTab';
 import { OralExamTab } from '@/components/tabs/OralExamTab';
 import { ReportTab } from '@/components/tabs/ReportTab';
@@ -36,7 +38,7 @@ const ToastBanner: React.FC = () => {
 };
 
 const MainShell: React.FC = () => {
-  const { cards, cases } = useApp();
+  const { cards, cases, medCards } = useApp();
   const [activeTab, setActiveTab] = useState<ActiveTabId>('report');
   const [rotationPickerOpen, setRotationPickerOpen] = useState(false);
   const [syncModalOpen, setSyncModalOpen] = useState(false);
@@ -55,6 +57,7 @@ const MainShell: React.FC = () => {
       <main className="mx-auto max-w-xl px-4 pt-4 pb-tabbar">
         {activeTab === 'report' && <ReportTab />}
         {activeTab === 'oral' && <OralExamTab />}
+        {activeTab === 'internal' && <InternalCallTab />}
         {activeTab === 'journey' && <JourneyTab />}
       </main>
 
@@ -63,6 +66,7 @@ const MainShell: React.FC = () => {
         onChangeTab={setActiveTab}
         dueCount={dueCount}
         caseCount={cases.length}
+        medCardCount={medCards.length}
       />
 
       <RotationPickerSheet
@@ -71,6 +75,7 @@ const MainShell: React.FC = () => {
       />
       <SyncSettingsModal open={syncModalOpen} onClose={() => setSyncModalOpen(false)} />
       <CreateCardModal />
+      <AutoImportModal />
     </div>
   );
 };

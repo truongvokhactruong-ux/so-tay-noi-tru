@@ -12,7 +12,6 @@ import xa2 from '../../data/rotations/xa-2.json';
 import xa3 from '../../data/rotations/xa-3.json';
 
 import { ROTATIONS } from '@/config/rotations';
-import { createInitialSerializedCard } from '@/services/fsrsService';
 import type { AnonymizedCaseRecord, OralExamCard, RotationSeedFile } from '@/types/clinical';
 
 const BUNDLED_SEEDS: RotationSeedFile[] = [
@@ -55,31 +54,9 @@ export async function loadRotationSeedFiles(): Promise<RotationSeedFile[]> {
   }
 }
 
-export function buildSeedCards(seedFiles: RotationSeedFile[]): OralExamCard[] {
-  const now = new Date();
-  const nowIso = now.toISOString();
-  const cards: OralExamCard[] = [];
-
-  for (const file of seedFiles) {
-    for (const q of file.sample_questions ?? []) {
-      cards.push({
-        id: q.id,
-        rotation_id: q.rotation_id,
-        disease_group: q.disease_group,
-        guideline_ref: q.guideline_ref,
-        case_vignette: q.case_vignette,
-        question: q.question,
-        rubric_must_have: q.rubric_must_have,
-        red_flags: q.red_flags,
-        isSeed: true,
-        createdAt: nowIso,
-        updatedAt: nowIso,
-        fsrs: createInitialSerializedCard(now),
-      });
-    }
-  }
-
-  return cards;
+export function buildSeedCards(_seedFiles: RotationSeedFile[]): OralExamCard[] {
+  // Kho câu hỏi vấn đáp khởi đầu trống hoàn toàn — chỉ hiển thị thẻ do bác sĩ tự thêm hoặc nạp vào.
+  return [];
 }
 
 export function buildSeedCases(seedFiles: RotationSeedFile[]): AnonymizedCaseRecord[] {
