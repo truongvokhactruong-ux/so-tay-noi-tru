@@ -1,0 +1,34 @@
+{
+  "rotation_id": "noi-1",
+  "rotation_name": "Nội 1",
+  "block": "noi",
+  "clinical_pearl": "Trong cấp cứu Nội Ung bướu, nhận diện sớm 4 tình huống nguy kịch: Sốt giảm bạch cầu hạt, Chèn ép tim cấp ác tính, Chèn ép tĩnh mạch chủ trên và Chèn ép tủy cấp.",
+  "common_procedures": [
+    "Mở màng ngoài tim / Hội chẩn chọc hút màng ngoài tim cấp cứu",
+    "Đặt/Rút IPC - DLMP",
+    "Xin định hướng / Bàn giao kíp trực cấp cứu nội khoa"
+  ],
+  "sample_questions": [
+    {
+      "id": "seed-q6-chen-ep-tim-cap-ac-tinh",
+      "rotation_id": "noi-1",
+      "disease_group": "phoi",
+      "guideline_ref": "ESC Pericardial Diseases Guideline & ESMO Oncologic Emergencies",
+      "case_vignette": "Bệnh nhân nam ~56 tuổi, K phổi không tế bào nhỏ di căn màng phổi – màng ngoài tim đang hóa miễn dịch tại Nội 1. Trong tua trực, bệnh nhân đột ngột khó thở dữ dội phải ngồi chồm người ra trước, vã mồ hôi, mạch 126 l/p, HA tụt còn 85/55 mmHg, tĩnh mạch cổ nổi rõ, tiếng tim mờ xa xăm, mạch nghịch (pulsus paradoxus) >15 mmHg. Siêu âm tim tại giường thấy tràn dịch màng ngoài tim lượng nhiều (28 mm quanh tim), đè sụp nhĩ phải thì tâm thu và thất phải thì tâm trương.",
+      "question": "Hãy trình bày thái độ xử trí cấp cứu chèn ép tim cấp ác tính (Malignant Cardiac Tamponade) trong giờ vàng và chỉ định hội chẩn Ngoại mở cửa sổ màng ngoài tim (Pericardial Window) phòng tái phát?",
+      "rubric_must_have": [
+        "Xác nhận chẩn đoán lâm sàng (tam chứng Beck: tụt HA, tĩnh mạch cổ nổi, tiếng tim mờ + mạch nghịch) và siêu âm tim tại giường (đè sụp thất phải tâm trương / nhĩ phải tâm thu) -> đây là cấp cứu sốc tắc nghẽn đe dọa tử vong tức thì.",
+        "Hồi sức ban đầu trong lúc chuẩn bị thủ thuật: thở oxy lưu lượng cao, truyền dịch tinh thể thận trọng duy trì tiền tải (nhất là khi có tụt HA), tuyệt đối KHÔNG dùng lợi tiểu hoặc giãn mạch làm tụt thêm tiền tải.",
+        "Thủ thuật cứu mạng tức thì: chọc hút và đặt catheter dẫn lưu màng ngoài tim qua da (Pericardiocentesis) dưới hướng dẫn siêu âm tim (ưu tiên đường dưới mũi ức hoặc mỏm tim nơi khoảng dịch dày nhất), rút dịch từ từ giải áp (tránh rút ồ ạt >1 lít cùng lúc gây hội chứng giải áp thất cấp).",
+        "Gửi xét nghiệm dịch màng ngoài tim (tế bào học, sinh hóa, vi sinh) và lưu catheter dẫn lưu đến khi lượng dịch <25–50 mL/24 giờ trong 1–2 ngày liên tiếp.",
+        "Chỉ định hội chẩn Ngoại Gan Lồng Ngực mở cửa sổ màng ngoài tim (Pericardial Window): tràn dịch màng ngoài tim ác tính tái lập nhanh sau chọc hút, dịch vách hóa/cục máu đông không dẫn lưu hiệu quả bằng catheter, hoặc tiên lượng sống còn khá (>3 tháng) cần giải pháp bền vững song song điều trị toàn thân."
+      ],
+      "red_flags": [
+        "Đặt nội khí quản và thông khí áp lực dương (PEEP cao) trước khi chọc tháo dịch màng ngoài tim ở bệnh nhân đang tụt HA nặng -> tăng áp lực trong lồng ngực làm sụp hoàn toàn hồi lưu tĩnh mạch và ngưng tim ngay trên bàn.",
+        "Cho thuốc lợi tiểu (Furosemide) vì nhầm với phù phổi cấp / suy tim sung huyết -> làm tụt tiền tải đột ngột dẫn tới trụy mạch không hồi phục.",
+        "Rút sạch >1000–1500 mL dịch màng ngoài tim quá nhanh trong vài phút -> nguy cơ hội chứng suy tim giải áp cấp (Pericardial Decompression Syndrome)."
+      ]
+    }
+  ],
+  "sample_cases": []
+}

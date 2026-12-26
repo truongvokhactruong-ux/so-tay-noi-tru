@@ -1,0 +1,34 @@
+{
+  "rotation_id": "ngoai-5",
+  "rotation_name": "Ngoại 5",
+  "block": "ngoai",
+  "clinical_pearl": "Đường thở trong K đầu cổ có thể xấu đi đột ngột trong vòng vài phút: chuẩn bị bộ khai khí đạo tại giường và không bao giờ dùng giãn cơ mù khi nghi ngờ khó thở thanh quản.",
+  "common_procedures": [
+    "Khai khí đạo",
+    "Mở dạ dày ra da",
+    "Theo dõi vạt tự do & chảy máu động mạch cảnh (Carotid blowout)"
+  ],
+  "sample_questions": [
+    {
+      "id": "seed-q3-khai-khi-dao-du-phong",
+      "rotation_id": "ngoai-5",
+      "disease_group": "dau-co",
+      "guideline_ref": "NCCN Head and Neck Cancers & Kinh nghiệm trực Ngoại 5",
+      "case_vignette": "Bệnh nhân nam ~64 tuổi, K thanh quản tầng thanh môn – thượng thanh môn cT4aN2bM0, nội soi thanh quản thấy khối u sùi chiếm ~75% khẩu kính khe thanh môn, dây thanh trái cố định. Hiện tại bệnh nhân nói khàn nặng, thở rít nhẹ khi gắng sức và khi nằm ngửa, SpO2 96% khí trời, dự kiến hội chẩn bắt đầu hóa xạ trị đồng thời vào tuần tới.",
+      "question": "Hãy nêu các chỉ định khai khí đạo dự phòng (Prophylactic Tracheostomy) ở bệnh nhân ung thư đầu cổ, nguyên tắc vô cảm khi thực hiện và các mốc giải phẫu an toàn cần tuân thủ?",
+      "rubric_must_have": [
+        "Nhận diện nhóm chỉ định khai khí đạo dự phòng: (1) Khối u thanh quản/hạ hầu/đáy lưỡi kích thước lớn gây hẹp đường thở >50–70% hoặc có thở rít khi gắng sức/nằm ngửa; (2) Chuẩn bị hóa xạ trị đồng thời có nguy cơ phù nề thanh quản nặng do tia xạ gây tắc nghẽn cấp; (3) Sau phẫu thuật lớn vùng hốc miệng/hầu họng có tái tạo vạt dày dễ phù nề chèn ép đường thở hoặc nguy cơ hít sặc cao.",
+        "Nguyên tắc vô cảm an toàn: Ưu tiên khai khí đạo thức dưới gây tê tại chỗ (Awake Tracheostomy) tư thế đầu cao nếu đường thở hẹp khít; tuyệt đối phối hợp sát với bác sĩ gây mê hồi sức.",
+        "Đánh giá trước thủ thuật: phân độ khó thở thanh quản (độ I–III), kiểm tra đông máu (XNTP), xem CT cổ đánh giá vị trí khí quản có bị lệch, u xâm lấn thành trước khí quản hay tuyến giáp to che phủ không.",
+        "Kỹ thuật & vị trí mở khí quản: mở ở vòng sụn khí quản số 2–4 (tránh vòng sụn 1 và sụn nhẫn), chọn canuyn có bóng chèn phù hợp, cố định chắc bằng dây cột cổ và khâu đính cánh canuyn để tránh tụt ống 7 ngày đầu.",
+        "Lưu ý ung thư học: nếu bệnh nhân còn khả năng phẫu thuật cắt thanh quản toàn phần sớm, trao đổi ê-kíp Ngoại 5 để cân nhắc cắt thanh quản kỳ đầu (primary laryngectomy) hoặc rạch da vị trí thuận lợi nhằm giảm nguy cơ tái phát quanh lỗ mở khí quản (stomal recurrence)."
+      ],
+      "red_flags": [
+        "Khởi mê toàn thân bằng thuốc giãn cơ tác dụng kéo dài và cố đặt nội khí quản mù ở bệnh nhân hẹp thanh môn khít -> rơi vào thảm họa 'Không đặt được ống – Không thông khí được' (CICV).",
+        "Mở khí quản quá cao (xuyên màng nhẫn giáp hoặc vòng sụn 1) hay xuyên trực tiếp qua mô u -> gây hẹp hạ thanh môn vĩnh viễn, chảy máu ồ ạt hoặc gieo rắc tái phát lỗ mở khí quản.",
+        "Trì hoãn khai khí đạo ở bệnh nhân đã thở rít khi nghỉ (khó thở thanh quản độ IIB–III) chờ đến sáng -> nguy cơ suy hô hấp cấp và ngưng tim ban đêm do đờm nhớt bít khe hẹp."
+      ]
+    }
+  ],
+  "sample_cases": []
+}

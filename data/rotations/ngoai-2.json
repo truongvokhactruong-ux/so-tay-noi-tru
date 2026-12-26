@@ -1,0 +1,57 @@
+{
+  "rotation_id": "ngoai-2",
+  "rotation_name": "Ngoại 2",
+  "block": "ngoai",
+  "clinical_pearl": "Luôn hỏi kỹ lịch truyền thuốc sinh học gần nhất (đặc biệt Bevacizumab / Anti-VEGF) và chiếu xạ vùng chậu trước khi quyết định nối ruột thì đầu hay mở HMNT giải áp.",
+  "common_procedures": [
+    "Mở HMNT (dự phòng/cấp cứu)",
+    "Nối vị tràng",
+    "Sửa ống mở hỗng tràng",
+    "Phẫu thuật tắc ruột / rò tiêu hóa"
+  ],
+  "sample_questions": [
+    {
+      "id": "seed-q1-hmnt-bevacizumab",
+      "rotation_id": "ngoai-2",
+      "disease_group": "tieu-hoa",
+      "guideline_ref": "NCCN Colon/Rectal Cancer & Kinh nghiệm trực Ngoại 2",
+      "case_vignette": "Bệnh nhân nam ~58 tuổi, K đại tràng sigma giai đoạn IV di căn gan đa ổ, đang hóa trị phác đồ FOLFOX + Bevacizumab (mới truyền chu kỳ gần nhất cách đây 10 ngày). Vào trực vì đau bụng quặn cơn, nôn ói, bí trung đại tiện 3 ngày. CT bụng chậu ghi nhận khối u đại tràng sigma gây tắc ruột hoàn toàn, quai ruột trên chỗ tắc giãn 5,5 cm, manh tràng giãn 9,5 cm, chưa thấy hơi tự do ổ bụng.",
+      "question": "Anh/chị hãy trình bày chỉ định mở hậu môn nhân tạo (HMNT) dự phòng/cấp cứu ở bệnh nhân đang sử dụng Bevacizumab, nguyên tắc chọn kỹ thuật mổ và mốc thời gian an toàn liên quan đến thuốc kháng sinh mạch này?",
+      "rubric_must_have": [
+        "Đánh giá nguy cơ cấp cứu: tắc ruột hoàn toàn + manh tràng giãn ≥9 cm có nguy cơ vỡ manh tràng -> cần giải áp cấp cứu (mổ mở HMNT trên dòng hoặc cân nhắc đặt stent tự bung nếu trung tâm có nội soi can thiệp, tuy nhiên stent trên nền Bevacizumab tăng mạnh nguy cơ thủng ruột nên ưu tiên mở HMNT).",
+        "Giải thích cơ chế Bevacizumab (anti-VEGF): thời gian bán hủy ~20 ngày, ức chế tân sinh mạch -> làm chậm lành vết thương, tăng cao nguy cơ xì rò miệng nối, thủng ống tiêu hóa và chảy máu sau mổ.",
+        "Nguyên tắc kỹ thuật mổ cấp cứu khi mới dùng Bevacizumab (<4–6 tuần): ưu tiên mở HMNT giải áp tối thiểu (HMNT kiểu quai trên dòng hoặc Hartmann nếu cắt u), tránh nối ruột thì đầu do nguy cơ xì miệng nối rất cao.",
+        "Chỉ định HMNT dự phòng (chủ động): cân nhắc trước khi bắt đầu hóa trị có Bevacizumab nếu u gây bán tắc khít / lòng đại trực tràng không qua được ống soi để phòng thủng hoặc tắc ruột cấp giữa liệu trình.",
+        "Mốc thời gian washout chuẩn: ngưng Bevacizumab tối thiểu 4–6 tuần (28–42 ngày) trước phẫu thuật chương trình và chỉ dùng lại sau mổ ít nhất 28 ngày khi vết mổ đã lành hoàn toàn."
+      ],
+      "red_flags": [
+        "Cố gắng cắt đoạn đại tràng và nối ruột thì đầu không có HMNT bảo vệ khi bệnh nhân mới truyền Bevacizumab cách 10 ngày -> nguy cơ xì miệng nối và tử vong cực cao.",
+        "Đặt stent kim loại đại tràng (SEMS) ở bệnh nhân đang hoặc sắp điều trị Bevacizumab -> nguy cơ thủng đại tràng muộn tăng gấp 3–4 lần (chống chỉ định tương đối mạnh).",
+        "Cho bệnh nhân truyền lại Bevacizumab sớm (<28 ngày) khi vết mổ bụng hoặc chân HMNT chưa liền vững -> bung thành bụng, rò tiêu hóa."
+      ]
+    }
+  ],
+  "sample_cases": [
+    {
+      "id": "seed-case-on-this-day-2025",
+      "createdAt": "2025-12-26T15:10:00.000Z",
+      "source": "seed",
+      "rotationId": "ngoai-2",
+      "consultDepartment": "noi-2",
+      "diseaseGroup": "tieu-hoa",
+      "procedureTemplate": "Mở HMNT (dự phòng/cấp cứu)",
+      "gender": "Nam",
+      "estimatedAge": "~59 tuổi",
+      "diagnosis": "Tắc ruột cơ học do K đại tràng sigma cT4N1M1 (di căn gan)",
+      "pathology": "Carcinôm tuyến đại tràng biệt hóa vừa",
+      "priorTreatment": "FOLFOX + Bevacizumab C4 (truyền gần nhất cách 11 ngày)",
+      "currentStatus": "Tỉnh, SH ổn (M 96, HA 125/75), bụng chướng căng, gõ vang, bí trung đại tiện 3 ngày. Cử ăn cuối >12h.",
+      "paraclinical": "CT bụng: u đại tràng sigma gây tắc hoàn toàn, manh tràng giãn 9,2 cm, không hơi tự do.",
+      "xntpSummary": "Đủ",
+      "ckbcnkSummary": "Đủ",
+      "managementDirection": "Mở HMNT đại tràng ngang kiểu quai giải áp cấp cứu (không cắt u, không nối ruột thì đầu do mới dùng Bevacizumab <4 tuần).",
+      "personalLesson": "Kinh nghiệm vàng đêm trực Ngoại 2: luôn hỏi ngày truyền Bevacizumab gần nhất và đo đường kính manh tràng trên CT để báo trực chính xác và tránh đặt stent đại tràng ở nhóm dùng Anti-VEGF.",
+      "tags": ["Tắc ruột", "Mở HMNT", "Bevacizumab", "Mẫu tham khảo"]
+    }
+  ]
+}
