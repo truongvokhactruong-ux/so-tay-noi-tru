@@ -8,27 +8,6 @@
     "Mở màng ngoài tim",
     "Dẫn lưu đường mật qua da (PTBD) / Tắc mật ác tính"
   ],
-  "sample_questions": [
-    {
-      "id": "seed-q4-tieu-chuan-rut-ipc",
-      "rotation_id": "ngoai-gan-long-nguc",
-      "disease_group": "phoi",
-      "guideline_ref": "ATS/STS/STR Malignant Pleural Effusion Guideline & BTS Pleural Disease 2023",
-      "case_vignette": "Bệnh nhân nữ ~61 tuổi, K phổi không tế bào nhỏ giai đoạn IV (đột biến EGFR dương tính, đang đáp ứng tốt với Osimertinib), đã đặt ống dẫn lưu màng phổi lưu dài ngày (IPC – Indwelling Pleural Catheter) bên phải cách đây 6 tuần do tràn dịch màng phổi ác tính tái lập nhanh. Hai tuần nay bệnh nhân hết khó thở, lượng dịch hút cách ngày giảm dần: lần 1 ra 40 mL, lần 2 ra 30 mL, lần 3 ra 20 mL.",
-      "question": "Hãy nêu đầy đủ tiêu chuẩn rút ống IPC màng phổi ác tính, các bước kiểm tra bắt buộc trước khi quyết định rút ống và những lưu ý kỹ thuật khi rút ống có cuff (vòng dính dưới da)?",
-      "rubric_must_have": [
-        "Tiêu chuẩn lưu lượng dịch (dính màng phổi tự nhiên / autopleurodesis): lượng dịch dẫn lưu <50 mL trong 3 lần hút liên tiếp (thường đánh giá trong khoảng 1–2 tuần) kèm bệnh nhân không còn triệu chứng khó thở tái phát.",
-        "Bắt buộc loại trừ tắc ống (catheter occlusion) trước khi kết luận hết dịch: kiểm tra cột dịch dao động/hút thử nhẹ nhàng, bơm rửa nước muối sinh lý vô khuẩn (saline flush) và xem xét siêu âm màng phổi tại giường.",
-        "Xác nhận hình ảnh học (X-quang ngực và/hoặc siêu âm màng phổi): nhu mô phổi nở hoàn toàn áp sát thành ngực, không còn tràn dịch lượng đáng kể và không có ổ dịch vách hóa (loculated effusion) còn tồn lưu gây triệu chứng.",
-        "Đánh giá đáp ứng điều trị toàn thân: bệnh nhân đang đáp ứng tốt thuốc nhắm trúng đích (Osimertinib) làm giảm tiết dịch ác tính -> tăng khả năng thành công sau rút IPC.",
-        "Nguyên tắc kỹ thuật rút IPC: sát khuẩn vô trùng, gây tê tại chỗ quanh đường hầm và vị trí cuff polyester, bóc tách nhẹ nhàng giải phóng cuff dưới da (tránh giật mạnh gây đứt gãy catheter còn sót trong khoang màng phổi), kiểm tra đầu ống nguyên vẹn và băng ép kín lỗ rút."
-      ],
-      "red_flags": [
-        "Rút ống IPC chỉ dựa vào việc 'không thấy dịch chảy ra' mà không siêu âm/X-quang loại trừ tắc ống do fibrin -> bỏ sót tràn dịch màng phổi tái lập lượng lớn hoặc vách hóa gây suy hô hấp sau rút.",
-        "Kéo giật mạnh ống IPC mà chưa bóc tách giải phóng vòng cuff dính mô dưới da -> gây đứt catheter lưu dị vật trong lồng ngực.",
-        "Rút ống ở bệnh nhân có phổi không nở (trapped lung) vẫn còn khó thở khi dừng dẫn lưu -> bệnh nhân phải chọc hút lặp lại nhiều lần gây đau và biến chứng."
-      ]
-    }
-  ],
+  "sample_questions": [],
   "sample_cases": []
 }
