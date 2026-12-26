@@ -1,0 +1,34 @@
+{
+  "rotation_id": "ngoai-6",
+  "rotation_name": "Ngoại 6",
+  "block": "ngoai",
+  "clinical_pearl": "Thận ứ nước tắc nghẽn kèm sốt là cấp cứu ngoại niệu thực thụ (Obstructive Pyelonephritis) — giải áp nhanh bằng mở thận ra da (PCN) hoặc JJ và kháng sinh tĩnh mạch sớm.",
+  "common_procedures": [
+    "Mở niệu quản/thận ra da",
+    "Đặt lại sonde mở thận ra da bị tụt",
+    "Xử trí tiểu máu đại thể bít sonde bàng quang do K bàng quang / K cổ tử cung"
+  ],
+  "sample_questions": [
+    {
+      "id": "seed-q5-tut-sonde-mo-than-ra-da",
+      "rotation_id": "ngoai-6",
+      "disease_group": "nieu-phan-mem",
+      "guideline_ref": "EAU Guidelines on Urological Infections & Kinh nghiệm trực Ngoại 6",
+      "case_vignette": "Bệnh nhân nữ ~54 tuổi, K cổ tử cung tái phát xâm lấn niệu quản hai bên đã mở thận ra da (PCN) bên phải cách đây 6 tuần (thận trái mất chức năng). 22h đêm bệnh nhân vào trực vì tuột hoàn toàn ống mở thận ra da phải cách 2 giờ, hiện bắt đầu đau căng hông lưng phải, sốt 38,6°C, ớn lạnh, mạch 108 l/p, HA 105/65 mmHg, chưa đi tiểu được.",
+      "question": "Hãy trình bày quy trình đánh giá và xử trí cấp cứu tình huống tụt sonde mở thận ra da / sonde niệu quản ở bệnh nhân này, bao gồm các yếu tố thời gian đường hầm và nguyên tắc an toàn?",
+      "rubric_must_have": [
+        "Nhận diện tình huống cấp cứu tối khẩn: thận độc nhất chức năng + tắc nghẽn hoàn toàn + sốt ớn lạnh -> nguy cơ nhiễm khuẩn huyết đường niệu (Urosepsis) và tổn thương thận cấp/tăng Kali máu đe dọa tính mạng.",
+        "Đánh giá ngay sinh hiệu, xét nghiệm cấp cứu (CTM, Creatinine, Điện giải đồ đặc biệt Kali, CRP/Procalcitonin, đông máu cơ bản, cấy máu) và hồi sức dịch + kháng sinh tĩnh mạch phổ rộng sớm theo phác đồ urosepsis.",
+        "Đánh giá tuổi của đường hầm mở thận (tract maturity): đường hầm đã 6 tuần (trưởng thành thường sau 4–6 tuần) và mới tụt 2 giờ -> cửa sổ vàng đặt lại sonde qua đường hầm cũ dưới hướng dẫn màn tăng sáng (DSA/C-arm) hoặc siêu âm ngay lập tức trước khi đường hầm co khít đóng lại (thường đóng rất nhanh trong vài giờ).",
+        "Kỹ thuật thay/đặt lại an toàn: sát khuẩn kỹ, luồn dây dẫn mềm đầu chữ J (hydrophilic guidewire) nhẹ nhàng theo đường hầm cũ vào đài bể thận dưới kiểm tra hình ảnh; nếu đường hầm <2–3 tuần (chưa trưởng thành) hoặc thất bại không qua được -> chọc dò mở thận ra da mới dưới hướng dẫn siêu âm/DSA.",
+        "Sau khi đặt lại sonde: lấy mẫu nước tiểu bể thận cấy khuẩn, tránh bơm thuốc cản quang áp lực cao khi đang nhiễm trùng bể thận (nguy cơ trào ngược bể thận – tĩnh mạch làm bùng phát sốc nhiễm khuẩn), cố định sonde chắc bằng chỉ khâu da + băng dán chuyên dụng."
+      ],
+      "red_flags": [
+        "Cố gắng đút mù ống sonde mới bằng lực mạnh vào lỗ da khi không có dây dẫn và hình ảnh hướng dẫn -> tạo đường hầm giả (false tract), rách nhu mô thận gây chảy máu sau phúc mạc ồ ạt.",
+        "Trì hoãn đến sáng hôm sau ('chờ giờ hành chính') ở bệnh nhân thận độc nhất hoặc có dấu hiệu nhiễm trùng đường niệu tắc nghẽn -> bệnh nhân diễn tiến sốc nhiễm khuẩn hoặc tăng Kali máu ngưng tim trong đêm.",
+        "Bơm rửa mạnh hoặc bơm thuốc cản quang áp lực cao vào bể thận đang ứ mủ -> gây sốc nội độc tố (pyelovenous backflow)."
+      ]
+    }
+  ],
+  "sample_cases": []
+}

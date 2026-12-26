@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "program": "Sổ Tay & Vấn Đáp Nội Trú Ung Bướu (2026–2029)",
+  "rotations": [
+    "ngoai-2.json",
+    "ngoai-3.json",
+    "ngoai-4.json",
+    "ngoai-5.json",
+    "ngoai-6.json",
+    "ngoai-gan-long-nguc.json",
+    "noi-1.json",
+    "noi-2.json",
+    "noi-4.json",
+    "xa-1.json",
+    "xa-2.json",
+    "xa-3.json"
+  ]
+}

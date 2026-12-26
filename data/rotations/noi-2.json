@@ -1,0 +1,13 @@
+{
+  "rotation_id": "noi-2",
+  "rotation_name": "Nội 2",
+  "block": "noi",
+  "clinical_pearl": "Theo dõi kỹ độc tính tiêu hóa của Fluoropyrimidine/Irinotecan (tiêu chảy độ 3–4, viêm niêm mạc), nhiễm trùng đường mật trên bệnh nhân đặt stent mật và thời điểm ngưng Bevacizumab trước khi hội chẩn Ngoại.",
+  "common_procedures": [
+    "Hội chẩn Mở HMNT (dự phòng/cấp cứu)",
+    "Hội chẩn Nối vị tràng / Đặt stent tá tràng",
+    "Xin định hướng / Bàn giao kíp trực"
+  ],
+  "sample_questions": [],
+  "sample_cases": []
+}
