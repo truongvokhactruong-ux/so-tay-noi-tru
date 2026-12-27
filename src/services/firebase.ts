@@ -42,7 +42,7 @@ export interface FirebaseRuntimeConfig {
 }
 
 const DEFAULT_FIREBASE_CONFIG: FirebaseRuntimeConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyC7Blxg4SzesI6aL0KWkIMBfvlJRcMOSx8',
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || 'AIzaSyC7Blxg4SzesI6aL0KWkIMBfvljRcMOSx8',
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || 'so-tay-noi-tru-d90ef.firebaseapp.com',
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || 'so-tay-noi-tru-d90ef',
   storageBucket:
@@ -123,7 +123,10 @@ export function getStoredFirebaseConfig(): FirebaseRuntimeConfig | null {
     const raw = localStorage.getItem(RUNTIME_CONFIG_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<FirebaseRuntimeConfig>;
-      if (parsed.apiKey && parsed.authDomain && parsed.projectId && parsed.appId) {
+      // Auto-heal old typo key (capital J instead of lowercase j) if cached in localStorage
+      if (parsed.apiKey === 'AIzaSyC7Blxg4SzesI6aL0KWkIMBfvlJRcMOSx8') {
+        localStorage.removeItem(RUNTIME_CONFIG_KEY);
+      } else if (parsed.apiKey && parsed.authDomain && parsed.projectId && parsed.appId) {
         return parsed as FirebaseRuntimeConfig;
       }
     }
