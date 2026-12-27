@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '@/context/AppContext';
-import type { FirebaseRuntimeConfig } from '@/services/firebase';
+import { getStoredFirebaseConfig, type FirebaseRuntimeConfig } from '@/services/firebase';
 
 interface SyncSettingsModalProps {
   open: boolean;
@@ -40,27 +40,43 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({ open, onCl
 
   if (!open) return null;
 
+  const activeConfig = getStoredFirebaseConfig();
+
+  const extractField = (raw: string, key: string): string => {
+    const re = new RegExp(`["']?${key}["']?\\s*:\\s*["']([^"']+)["']`);
+    const match = raw.match(re);
+    return match ? match[1].trim() : '';
+  };
+
   const handleSaveConfig = async () => {
     setParseError(null);
-    try {
-      // Allow pasting either strict JSON or Firebase JS object snippet
-      const cleaned = configText
-        .trim()
-        .replace(/^const\s+firebaseConfig\s*=\s*/i, '')
-        .replace(/;$/, '')
-        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-        .replace(/'/g, '"');
-      const parsed = JSON.parse(cleaned) as Partial<FirebaseRuntimeConfig>;
-      if (!parsed.apiKey || !parsed.authDomain || !parsed.projectId || !parsed.appId) {
-        setParseError('Thiếu trường bắt buộc: apiKey, authDomain, projectId, appId.');
-        return;
-      }
-      await configureFirebase(parsed as FirebaseRuntimeConfig);
-      setConfigText('');
-      setShowConfigForm(false);
-    } catch {
-      setParseError('Không đọc được Firebase Config. Hãy dán nguyên khối firebaseConfig JSON từ Firebase Console.');
+    const trimmed = configText.trim();
+    if (!trimmed) {
+      setParseError('Hãy dán đoạn mã firebaseConfig từ Firebase Console.');
+      return;
     }
+
+    // Extract fields directly so pasting the FULL Firebase SDK snippet (with imports, comments, initializeApp...) works seamlessly
+    const extracted: Partial<FirebaseRuntimeConfig> = {
+      apiKey: extractField(trimmed, 'apiKey'),
+      authDomain: extractField(trimmed, 'authDomain'),
+      projectId: extractField(trimmed, 'projectId'),
+      storageBucket: extractField(trimmed, 'storageBucket'),
+      messagingSenderId: extractField(trimmed, 'messagingSenderId'),
+      appId: extractField(trimmed, 'appId'),
+      measurementId: extractField(trimmed, 'measurementId'),
+    };
+
+    if (!extracted.apiKey || !extracted.authDomain || !extracted.projectId || !extracted.appId) {
+      setParseError(
+        'Không tìm thấy đủ 4 trường bắt buộc (apiKey, authDomain, projectId, appId). Hãy copy nguyên khối firebaseConfig trong Firebase Console → Project Settings.'
+      );
+      return;
+    }
+
+    await configureFirebase(extracted as FirebaseRuntimeConfig);
+    setConfigText('');
+    setShowConfigForm(false);
   };
 
   return (
@@ -220,9 +236,15 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({ open, onCl
 
         {showConfigForm && (
           <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+            {activeConfig && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                Đang dùng: {activeConfig.projectId} · key:{' '}
+                {activeConfig.apiKey.slice(0, 8)}…{activeConfig.apiKey.slice(-4)}
+              </p>
+            )}
             <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200">
               <KeyRound className="w-3.5 h-3.5 text-teal-500" />
-              Dán Firebase Web Config JSON (từ Firebase Console)
+              Dán nguyên đoạn code Firebase Config (copy thẳng từ Firebase Console)
             </label>
             <textarea
               rows={5}

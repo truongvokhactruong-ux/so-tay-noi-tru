@@ -82,6 +82,9 @@ export function formatFirebaseError(err: unknown): string {
   const code = (err as { code?: string })?.code || '';
   const message = err instanceof Error ? err.message : String(err || '');
 
+  if (code === 'auth/api-key-not-valid' || message.includes('api-key-not-valid')) {
+    return 'API Key Firebase không hợp lệ hoặc Authentication chưa bật! Hãy: (1) Vào Firebase Console → Authentication → bấm Get started & bật Google; (2) Vào Project Settings → copy lại nguyên đoạn firebaseConfig mới nhất dán vào ô bên dưới.';
+  }
   if (code === 'auth/unauthorized-domain' || message.includes('unauthorized-domain')) {
     return `Tên miền "${window.location.hostname}" chưa được cấp phép! Vào Firebase Console → Authentication → Settings → Authorized domains → bấm Add domain và thêm "${window.location.hostname}".`;
   }
