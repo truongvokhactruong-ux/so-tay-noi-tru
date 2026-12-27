@@ -1,15 +1,22 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
+  CheckCircle2,
+  CheckSquare,
+  ClipboardCheck,
   ClipboardCopy,
   ClipboardPaste,
+  Clock,
   Eye,
   EyeOff,
+  Info,
   Lock,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Square,
   Wand2,
 } from 'lucide-react';
 import {
@@ -20,22 +27,33 @@ import {
   type ConsultDepartmentId,
   type DiseaseGroupId,
 } from '@/config/rotations';
-import { getTemplateById, PROCEDURE_TEMPLATES } from '@/config/templates';
+import {
+  createDefaultXntpChecklist,
+  getTemplateById,
+  PROCEDURE_TEMPLATES,
+  XNTP_CHECKLIST_ITEMS,
+} from '@/config/templates';
 import { useApp } from '@/context/AppContext';
 import type {
   AnonymizedCaseRecord,
   ClinicalReportDraft,
   EphemeralPatientPII,
   PatientGender,
+  SurgeryConsentStatus,
+  XntpItemId,
 } from '@/types/clinical';
 import {
   anonymizeDraftToCase,
+  auditClinicalReport,
   formatViberReport,
   parseAndScrubViberMessage,
   SAMPLE_VIBER_MESSAGE,
+  summarizeXntpChecklist,
 } from '@/utils/viberParser';
 
 type ReportMode = 'compose' | 'paste';
+
+const LAST_MEAL_PRESETS = ['06:00', '08:00', '12:00', '18:00', 'Nhịn >8h'];
 
 async function copyTextSafe(text: string): Promise<boolean> {
   try {
@@ -87,17 +105,19 @@ export const ReportTab: React.FC = () => {
       pathology: '',
       priorTreatment: '',
       currentStatus: '',
+      lastMealTime: '',
       paraclinical: '',
-      xntpStatus: 'Đủ',
-      xntpDetail: '',
+      xntpChecklist: createDefaultXntpChecklist(false),
       ckbcnkStatus: 'Đủ',
       ckbcnkDetail: '',
+      surgeryConsent: 'Đã tư vấn & đồng ý',
       proposal: firstTpl.defaultProposal,
       personalLesson: '',
     };
   });
 
-  const [showPreview, setShowPreview] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
+  const [highlightMissingMeal, setHighlightMissingMeal] = useState(false);
   const [lastSavedCase, setLastSavedCase] = useState<AnonymizedCaseRecord | null>(null);
 
   // === MODE B: PASTE FROM VIBER ===
@@ -113,6 +133,17 @@ export const ReportTab: React.FC = () => {
     managementDirection?: string;
     personalLesson: string;
   }>({ personalLesson: '' });
+
+  const xntpSummary = useMemo(
+    () => summarizeXntpChecklist(draft.xntpChecklist),
+    [draft.xntpChecklist]
+  );
+
+  const auditItems = useMemo(() => auditClinicalReport(draft), [draft]);
+  const warningAuditCount = useMemo(
+    () => auditItems.filter((item) => item.level === 'warning').length,
+    [auditItems]
+  );
 
   const viberPreviewText = useMemo(() => formatViberReport(draft, pii), [draft, pii]);
 
@@ -133,9 +164,27 @@ export const ReportTab: React.FC = () => {
     }));
   };
 
+  const toggleXntpItem = (id: XntpItemId) => {
+    setDraft((prev) => ({
+      ...prev,
+      xntpChecklist: {
+        ...prev.xntpChecklist,
+        [id]: !prev.xntpChecklist[id],
+      },
+    }));
+  };
+
+  const setAllXntpItems = (checked: boolean) => {
+    setDraft((prev) => ({
+      ...prev,
+      xntpChecklist: createDefaultXntpChecklist(checked),
+    }));
+  };
+
   const handleResetModeA = () => {
     const tpl = getTemplateById(draft.templateId);
     setPii({ fullName: '', birthYear: '', gender: 'Nam', patientId: '' });
+    setHighlightMissingMeal(false);
     setDraft({
       consultDepartment: activeRotationId,
       templateId: tpl.id,
@@ -144,27 +193,49 @@ export const ReportTab: React.FC = () => {
       pathology: '',
       priorTreatment: '',
       currentStatus: '',
+      lastMealTime: '',
       paraclinical: '',
-      xntpStatus: 'Đủ',
-      xntpDetail: '',
+      xntpChecklist: createDefaultXntpChecklist(false),
       ckbcnkStatus: 'Đủ',
       ckbcnkDetail: '',
+      surgeryConsent: 'Đã tư vấn & đồng ý',
       proposal: tpl.defaultProposal,
       personalLesson: '',
     });
     showToast('Đã làm sạch form báo bệnh (và xóa RAM hành chính).', 'info');
   };
 
-  const handleCopyAndSaveModeA = async () => {
-    if (!draft.diagnosis.trim() && !draft.currentStatus.trim()) {
-      showToast('Hãy nhập ít nhất Chẩn đoán (CĐ) hoặc Hiện tại trước khi báo bệnh.', 'warning');
+  const handleCopyOnlyCleanMessage = async () => {
+    const missingMeal = !draft.lastMealTime.trim();
+    setHighlightMissingMeal(missingMeal);
+
+    const copied = await copyTextSafe(viberPreviewText);
+    if (!copied) {
+      showToast('Không thể copy tự động — hãy chọn đoạn văn trong khung xem trước.', 'warning');
+      setShowPreview(true);
       return;
     }
+
+    if (missingMeal) {
+      showToast('Đã copy tin nhắn! Nhắc nhẹ: ô "Ăn bữa cuối" vẫn đang trống.', 'warning');
+    } else {
+      showToast('Đã copy tin nhắn sạch sẵn sàng dán gửi Viber/Zalo!', 'success');
+    }
+  };
+
+  const handleCopyAndSaveModeA = async () => {
+    if (!draft.diagnosis.trim() && !draft.currentStatus.trim()) {
+      showToast('Hãy nhập ít nhất Chẩn đoán (CĐ) hoặc Hiện/Khám trước khi báo bệnh.', 'warning');
+      return;
+    }
+
+    const missingMeal = !draft.lastMealTime.trim();
+    setHighlightMissingMeal(missingMeal);
 
     const reportText = formatViberReport(draft, pii);
     const copied = await copyTextSafe(reportText);
 
-    // Strip all PII strictly before creating persisted record
+    // Strip all PII strictly before creating persisted record (RAM-only guarantee)
     const anonymizedRecord = anonymizeDraftToCase(draft, pii, activeRotationId);
     addCase(anonymizedRecord);
     setLastSavedCase(anonymizedRecord);
@@ -173,9 +244,16 @@ export const ReportTab: React.FC = () => {
     setPii({ fullName: '', birthYear: '', gender: pii.gender, patientId: '' });
 
     if (copied) {
-      showToast('Đã copy tin gửi Viber & lưu ca ẩn danh (đã xóa sạch Tên/NS/ID)!', 'success');
+      if (missingMeal) {
+        showToast(
+          'Đã copy gửi Viber/Zalo & lưu ca ẩn danh! Nhắc nhẹ: bạn chưa điền giờ "Ăn bữa cuối".',
+          'warning'
+        );
+      } else {
+        showToast('Đã copy tin gửi Viber/Zalo & lưu ca ẩn danh (đã xóa sạch Tên/NS/ID)!', 'success');
+      }
     } else {
-      showToast('Đã lưu ca ẩn danh! Hãy bấm Xem trước để copy tin Viber thủ công.', 'warning');
+      showToast('Đã lưu ca ẩn danh! Hãy bấm Xem trước để copy tin nhắn thủ công.', 'warning');
       setShowPreview(true);
     }
   };
@@ -402,7 +480,7 @@ export const ReportTab: React.FC = () => {
                   Hành chính tạm (RAM-only · Không gửi lên server/Firebase)
                 </p>
                 <p className="text-[11px] text-emerald-700/80 dark:text-emerald-200/75">
-                  Chỉ dùng để xuất tin copy Viber — tự động xóa sạch Tên, Năm sinh, ID khi lưu kỷ niệm.
+                  Chỉ dùng để xuất tin copy Viber/Zalo — tự động xóa sạch Tên, Năm sinh, ID khi lưu kỷ niệm.
                 </p>
               </div>
             </div>
@@ -452,7 +530,9 @@ export const ReportTab: React.FC = () => {
                   autoComplete="off"
                   maxLength={4}
                   value={pii.birthYear}
-                  onChange={(e) => setPii((p) => ({ ...p, birthYear: e.target.value.replace(/\D/g, '') }))}
+                  onChange={(e) =>
+                    setPii((p) => ({ ...p, birthYear: e.target.value.replace(/\D/g, '') }))
+                  }
                   placeholder="1964"
                   className="w-full h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-950 px-3 text-sm text-slate-900 dark:text-slate-100"
                 />
@@ -504,13 +584,13 @@ export const ReportTab: React.FC = () => {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                  ĐT (Đã điều trị)
+                  ĐT (Đã điều trị / Bevacizumab / Kháng đông)
                 </label>
                 <input
                   type="text"
                   value={draft.priorTreatment}
                   onChange={(e) => setDraft((d) => ({ ...d, priorTreatment: e.target.value }))}
-                  placeholder="VD: FOLFOX + Bevacizumab C4 (cách 10 ngày)"
+                  placeholder="VD: FOLFOX + Bevacizumab C4 (cách 10 ngày), không dùng kháng đông"
                   className="w-full h-11 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-night-950 px-3 text-sm text-slate-900 dark:text-slate-100"
                 />
               </div>
@@ -518,20 +598,20 @@ export const ReportTab: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                Hiện tại (Sinh hiệu, khám lâm sàng, cử ăn cuối)
+                Hiện / Khám lâm sàng (Sinh hiệu, SpO2, khám bụng/phổi/đường thở)
               </label>
               <textarea
                 rows={3}
                 value={draft.currentStatus}
                 onChange={(e) => setDraft((d) => ({ ...d, currentStatus: e.target.value }))}
-                placeholder="Tỉnh, SH ổn (M, HA, T, SpO2), khám bụng/phổi/đường thở..., cử ăn cuối: __h"
+                placeholder="Tỉnh, SH ổn (M, HA, T, SpO2), khám lâm sàng..."
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-night-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                CLS (CT / Nội soi / Siêu âm)
+                CLS (CT / Nội soi / Siêu âm / XQ)
               </label>
               <textarea
                 rows={2}
@@ -541,44 +621,141 @@ export const ReportTab: React.FC = () => {
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-night-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
+          </div>
 
-            {/* XNTP & CKBCNK Quick Toggles */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950 p-2.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                    XNTP (Tiền phẫu)
+          {/* PRE-OP PREPARATION CARD: Ăn bữa cuối + XNTP 8-item Checklist + CKBCNK + Tư vấn mổ */}
+          <div className="rounded-2xl bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 p-4 space-y-4 shadow-ios-card">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+              <ClipboardCheck className="w-4 h-4" />
+              Chuẩn bị mổ / Thủ thuật
+            </h3>
+
+            {/* 1. Dedicated Last Meal Time Field */}
+            <div
+              className={`rounded-xl border p-3 space-y-2 transition ${
+                highlightMissingMeal && !draft.lastMealTime.trim()
+                  ? 'border-amber-500 bg-amber-500/10 ring-1 ring-amber-500/40'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  Ăn bữa cuối (giờ / thời điểm ăn cuối)
+                </label>
+                {!draft.lastMealTime.trim() && (
+                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                    Chưa nhập
                   </span>
-                  <div className="flex gap-1">
-                    {(['Đủ', 'Thiếu'] as const).map((st) => (
-                      <button
-                        key={st}
-                        type="button"
-                        onClick={() => setDraft((d) => ({ ...d, xntpStatus: st }))}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
-                          draft.xntpStatus === st
-                            ? st === 'Đủ'
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-amber-500 text-slate-950'
-                            : 'bg-slate-200 dark:bg-night-800 text-slate-600 dark:text-slate-400'
-                        }`}
-                      >
-                        {st}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {draft.xntpStatus === 'Thiếu' && (
-                  <input
-                    type="text"
-                    value={draft.xntpDetail}
-                    onChange={(e) => setDraft((d) => ({ ...d, xntpDetail: e.target.value }))}
-                    placeholder="Thiếu gì? VD: ĐMCB, nhóm máu, ECG..."
-                    className="w-full h-9 rounded-lg border border-amber-500/40 bg-white dark:bg-night-900 px-2.5 text-xs text-slate-900 dark:text-slate-100"
-                  />
                 )}
               </div>
 
+              <input
+                type="text"
+                value={draft.lastMealTime}
+                onChange={(e) => {
+                  setDraft((d) => ({ ...d, lastMealTime: e.target.value }));
+                  if (e.target.value.trim()) setHighlightMissingMeal(false);
+                }}
+                placeholder="Nhập nhanh VD: 08:00, 8h, 18h30 hoặc Nhịn >8h"
+                className="w-full h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-night-900 px-3 text-sm text-slate-900 dark:text-slate-100"
+              />
+
+              <div className="flex flex-wrap gap-1.5">
+                {LAST_MEAL_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => {
+                      setDraft((d) => ({ ...d, lastMealTime: preset }));
+                      setHighlightMissingMeal(false);
+                    }}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition active:scale-95 ${
+                      draft.lastMealTime === preset
+                        ? 'bg-teal-600 text-white border-teal-500'
+                        : 'bg-white dark:bg-night-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Fixed 8-Item XNTP Checklist */}
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                    Checklist XNTP tiền phẫu ({xntpSummary.checkedCount}/{xntpSummary.totalCount})
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setAllXntpItems(true)}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold active:scale-95 transition"
+                  >
+                    Chọn đủ 8/8
+                  </button>
+                  {xntpSummary.checkedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAllXntpItems(false)}
+                      className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-night-800 text-slate-500 dark:text-slate-400 text-[11px] font-semibold"
+                    >
+                      Bỏ hết
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {XNTP_CHECKLIST_ITEMS.map((item) => {
+                  const checked = Boolean(draft.xntpChecklist[item.id]);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => toggleXntpItem(item.id)}
+                      className={`p-2.5 rounded-xl border text-left flex items-start gap-2 transition active:scale-[0.98] ${
+                        checked
+                          ? 'border-emerald-500/50 bg-emerald-500/10 text-slate-900 dark:text-white'
+                          : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {checked ? (
+                        <CheckSquare className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                      ) : (
+                        <Square className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold leading-tight">{item.label}</p>
+                        {item.validity && (
+                          <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
+                            {item.validity}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Auto-generated XNTP summary badge */}
+              <div
+                className={`rounded-xl px-3 py-2 text-xs font-semibold border ${
+                  xntpSummary.isComplete
+                    ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300'
+                    : 'border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-200'
+                }`}
+              >
+                {xntpSummary.summaryText}
+              </div>
+            </div>
+
+            {/* 3. CKBCNK & Tư vấn / Đồng ý mổ */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950 p-2.5 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
@@ -613,24 +790,50 @@ export const ReportTab: React.FC = () => {
                   />
                 )}
               </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950 p-2.5 space-y-2">
+                <span className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+                  Tư vấn / Đồng ý mổ
+                </span>
+                <div className="grid grid-cols-2 gap-1">
+                  {(['Đã tư vấn & đồng ý', 'Chưa / Đang tư vấn'] as SurgeryConsentStatus[]).map(
+                    (st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setDraft((d) => ({ ...d, surgeryConsent: st }))}
+                        className={`px-2 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                          draft.surgeryConsent === st
+                            ? st === 'Đã tư vấn & đồng ý'
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-200 dark:bg-night-800 text-slate-600 dark:text-slate-400'
+                        }`}
+                      >
+                        {st === 'Đã tư vấn & đồng ý' ? 'Đã đồng ý' : 'Chưa / Đang TV'}
+                      </button>
+                    )
+                  )}
+                </div>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1">
-                Đề xuất / Xin hướng
+                Nội dung mời thủ thuật / Xin định hướng (cuối tin nhắn)
               </label>
               <textarea
                 rows={2}
                 value={draft.proposal}
                 onChange={(e) => setDraft((d) => ({ ...d, proposal: e.target.value }))}
-                placeholder="Em xin hướng xử trí..."
+                placeholder="VD: mở HMNT giải áp cấp cứu / hội chẩn xin định hướng..."
                 className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-night-950 px-3 py-2 text-sm text-slate-900 dark:text-slate-100"
               />
             </div>
 
             <div>
               <label className="block text-xs font-bold text-teal-700 dark:text-teal-300 mb-1">
-                Ghi chú bài học riêng (tùy chọn · chỉ lưu vào sổ tay, không gửi Viber)
+                Ghi chú bài học riêng (tùy chọn · chỉ lưu vào sổ tay, không gửi Viber/Zalo)
               </label>
               <input
                 type="text"
@@ -642,21 +845,77 @@ export const ReportTab: React.FC = () => {
             </div>
           </div>
 
-          {/* Live Viber Preview Toggle */}
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-900 overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowPreview((v) => !v)}
-              className="w-full px-4 py-3 flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300"
-            >
-              <span className="inline-flex items-center gap-1.5">
+          {/* AUTOMATIC AUDIT PANEL ("Rà soát thiếu sót") */}
+          <section className="rounded-2xl border border-amber-500/40 bg-white dark:bg-night-900 p-4 space-y-2.5 shadow-ios-card">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                <AlertTriangle
+                  className={`w-4 h-4 ${warningAuditCount > 0 ? 'text-amber-500' : 'text-emerald-500'}`}
+                />
+                Rà soát thiếu sót tự động
+              </h3>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                  warningAuditCount > 0
+                    ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                }`}
+              >
+                {warningAuditCount > 0 ? `${warningAuditCount} cần bổ sung` : 'Đầy đủ cơ bản'}
+              </span>
+            </div>
+
+            {auditItems.length === 0 ? (
+              <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 flex items-center gap-2 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>Thông tin chuẩn bị mổ và CLS đặc thù đã đầy đủ!</span>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {auditItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`rounded-xl border px-3 py-2 text-xs leading-relaxed flex items-start gap-2 ${
+                      item.level === 'warning'
+                        ? 'border-amber-500/40 bg-amber-500/10 text-amber-950 dark:text-amber-200'
+                        : 'border-sky-500/30 bg-sky-500/10 text-sky-900 dark:text-sky-200'
+                    }`}
+                  >
+                    {item.level === 'warning' ? (
+                      <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0 mt-0.5" />
+                    ) : (
+                      <Info className="w-3.5 h-3.5 text-sky-500 shrink-0 mt-0.5" />
+                    )}
+                    <div>
+                      <span className="font-bold">{item.category}: </span>
+                      <span>{item.message}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Live Clean Viber/Zalo Preview */}
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-900 overflow-hidden shadow-ios-card">
+            <div className="px-4 py-3 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPreview((v) => !v)}
+                className="flex items-center gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+              >
                 {showPreview ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                Xem trước đoạn văn báo trực gửi Viber
-              </span>
-              <span className="text-[11px] text-teal-600 dark:text-teal-400">
-                {showPreview ? 'Thu gọn' : 'Mở xem'}
-              </span>
-            </button>
+                Xem trước tin nhắn sạch (Viber / Zalo)
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyOnlyCleanMessage}
+                className="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 text-[11px] font-bold inline-flex items-center gap-1 active:scale-95 transition"
+              >
+                <ClipboardCopy className="w-3.5 h-3.5" />
+                Copy nhanh
+              </button>
+            </div>
             {showPreview && (
               <div className="px-4 pb-4">
                 <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed rounded-xl bg-slate-100 dark:bg-night-950 border border-slate-200 dark:border-slate-800 p-3 text-slate-800 dark:text-slate-200">
@@ -673,7 +932,7 @@ export const ReportTab: React.FC = () => {
             className="w-full h-14 rounded-2xl bg-gradient-to-r from-teal-600 to-sky-600 hover:from-teal-500 hover:to-sky-500 text-white font-bold text-sm shadow-lg shadow-teal-600/25 flex items-center justify-center gap-2 active:scale-[0.98] transition"
           >
             <ClipboardCopy className="w-5 h-5" />
-            Copy gửi Viber &amp; Lưu kỷ niệm
+            Copy gửi Viber/Zalo &amp; Lưu kỷ niệm
           </button>
         </div>
       ) : (

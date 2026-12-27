@@ -5,13 +5,235 @@ import {
   type DiseaseGroupId,
   type RotationId,
 } from '@/config/rotations';
-import { getTemplateById } from '@/config/templates';
+import { getTemplateById, XNTP_CHECKLIST_ITEMS } from '@/config/templates';
 import type {
   AnonymizedCaseRecord,
   ClinicalReportDraft,
   EphemeralPatientPII,
   PatientGender,
+  XntpItemId,
 } from '@/types/clinical';
+
+export interface ReportAuditItem {
+  id: string;
+  level: 'warning' | 'info' | 'ok';
+  category: string;
+  message: string;
+}
+
+export function summarizeXntpChecklist(checklist: Record<XntpItemId, boolean>): {
+  checkedCount: number;
+  totalCount: number;
+  isComplete: boolean;
+  missingLabels: string[];
+  summaryText: string;
+} {
+  const missingLabels = XNTP_CHECKLIST_ITEMS.filter((item) => !checklist[item.id]).map(
+    (item) => item.label
+  );
+  const totalCount = XNTP_CHECKLIST_ITEMS.length;
+  const checkedCount = totalCount - missingLabels.length;
+  const isComplete = missingLabels.length === 0;
+  const summaryText = isComplete ? 'XNTP: Đủ' : `XNTP: Thiếu ${missingLabels.join(', ')}`;
+
+  return {
+    checkedCount,
+    totalCount,
+    isComplete,
+    missingLabels,
+    summaryText,
+  };
+}
+
+function getCleanDepartmentShortName(id: ConsultDepartmentId): string {
+  if (id === 'csgn') return 'CSGN';
+  return getConsultDepartmentLabel(id);
+}
+
+/**
+ * Automatic pre-send clinical completeness & safety audit ("Rà soát thiếu sót").
+ */
+export function auditClinicalReport(draft: ClinicalReportDraft): ReportAuditItem[] {
+  const items: ReportAuditItem[] = [];
+  const xntp = summarizeXntpChecklist(draft.xntpChecklist);
+  const corpus = `${draft.diagnosis} ${draft.pathology} ${draft.priorTreatment} ${draft.currentStatus} ${draft.paraclinical} ${draft.proposal}`.toLowerCase();
+
+  // 1. Giờ ăn bữa cuối
+  if (!draft.lastMealTime.trim()) {
+    items.push({
+      id: 'last-meal',
+      level: 'warning',
+      category: 'Ăn bữa cuối',
+      message: 'Chưa nhập giờ ăn bữa cuối (cần báo Gây mê đánh giá nhịn ăn trước mổ/thủ thuật).',
+    });
+  }
+
+  // 2. XNTP & CKBCNK
+  if (!xntp.isComplete) {
+    items.push({
+      id: 'xntp-missing',
+      level: 'warning',
+      category: 'XNTP',
+      message: `Còn thiếu ${xntp.missingLabels.length}/${xntp.totalCount} mục: ${xntp.missingLabels.join(', ')}.`,
+    });
+  }
+
+  if (draft.ckbcnkStatus !== 'Đủ') {
+    items.push({
+      id: 'ckbcnk-pending',
+      level: 'warning',
+      category: 'CKBCNK',
+      message: `CKBCNK đang bổ sung${draft.ckbcnkDetail.trim() ? ` (${draft.ckbcnkDetail.trim()})` : ' — nhớ ghi rõ chuyên khoa đang chờ'}.`,
+    });
+  }
+
+  // 3. Tư vấn / đồng ý mổ
+  if (draft.surgeryConsent !== 'Đã tư vấn & đồng ý') {
+    items.push({
+      id: 'consent',
+      level: 'warning',
+      category: 'Tư vấn / Đồng ý mổ',
+      message: 'Chưa xác nhận đã tư vấn nguy cơ & người nhà/BN đồng ý mổ/thủ thuật.',
+    });
+  }
+
+  // 4. Tiền sử Bevacizumab / Kháng đông
+  const hasBevacizumab = /bevacizumab|anti-?vegf|avastin|ramucirumab|aflibercept/i.test(corpus);
+  const hasAnticoagulant =
+    /lovenox|enoxaparin|heparin|warfarin|sintrom|xarelto|rivaroxaban|eliquis|apixaban|dabigatran|kháng đông|aspirin|clopidogrel|plavix|ticagrelor|kháng kết tập/i.test(
+      corpus
+    );
+
+  if (hasBevacizumab) {
+    const hasTiming = /(?:cách|ngưng|washout|tuần|ngày|tháng|\d+\s*(?:ng|tuần|w|d))/i.test(
+      draft.priorTreatment
+    );
+    items.push({
+      id: 'bevacizumab',
+      level: hasTiming ? 'info' : 'warning',
+      category: 'Bevacizumab (Anti-VEGF)',
+      message: hasTiming
+        ? 'Đã ghi nhận Bevacizumab — nhớ lưu ý mốc washout 4–6 tuần & nguy cơ xì rò/thủng ruột.'
+        : 'Có dùng Bevacizumab nhưng chưa thấy ngày truyền gần nhất — cần bổ sung để kíp trực đánh giá nguy cơ thủng/xì miệng nối!',
+    });
+  }
+
+  if (hasAnticoagulant) {
+    const hasStopTiming = /(?:ngưng|liều cuối|cách|\d+\s*(?:h|giờ|ngày))/i.test(
+      `${draft.priorTreatment} ${draft.currentStatus}`
+    );
+    items.push({
+      id: 'anticoagulant',
+      level: hasStopTiming ? 'info' : 'warning',
+      category: 'Kháng đông / Kháng tiểu cầu',
+      message: hasStopTiming
+        ? 'Đã ghi nhận thuốc kháng đông — nhắc hội chẩn Gây mê/Huyết học thời điểm ngưng & tiểu cầu trước thủ thuật.'
+        : 'Có thuốc kháng đông/kháng tiểu cầu nhưng chưa rõ giờ dùng liều cuối hoặc thời gian ngưng!',
+    });
+  }
+
+  if (!hasBevacizumab && !hasAnticoagulant) {
+    items.push({
+      id: 'med-history-check',
+      level: 'info',
+      category: 'Bevacizumab / Kháng đông',
+      message: 'Chưa thấy ghi nhận tiền sử Bevacizumab hoặc kháng đông trong mục ĐT — nhớ hỏi kỹ trước mổ/thủ thuật.',
+    });
+  }
+
+  // 5. CLS đặc thù theo nhóm bệnh / thủ thuật
+  const clsLower = draft.paraclinical.toLowerCase();
+  const statusLower = draft.currentStatus.toLowerCase();
+
+  // 5a. Tắc ruột / Tiêu hóa
+  if (
+    draft.templateId === 'mo-hmnt' ||
+    draft.templateId === 'noi-vi-trang' ||
+    /tắc ruột|bán tắc|hẹp môn vị|thủng ruột|rò ruột/i.test(corpus)
+  ) {
+    const hasAbdomenImaging = /ct\s*bụng|ct\s*ổ\s*bụng|x-?quang\s*bụng|xq\s*bụng|manh tràng|quai ruột|hơi tự do|nội soi/i.test(
+      clsLower
+    );
+    if (!hasAbdomenImaging) {
+      items.push({
+        id: 'cls-gi',
+        level: 'warning',
+        category: 'CLS Tiêu hóa / Tắc ruột',
+        message: 'Chưa thấy mô tả CT bụng (đường kính quai ruột/manh tràng, hơi tự do) hoặc Nội soi trong mục CLS.',
+      });
+    }
+  }
+
+  // 5b. Khó thở / Đầu cổ / Khai khí đạo
+  if (
+    draft.templateId === 'khai-khi-dao' ||
+    draft.templateId === 'mo-da-day' ||
+    /khó thở thanh quản|thở rít|hẹp thanh môn|k thanh quản|hạ hầu|đầu cổ/i.test(corpus)
+  ) {
+    const missingBits: string[] = [];
+    if (draft.templateId === 'khai-khi-dao' || /khó thở|thở rít|thanh quản/i.test(corpus)) {
+      if (!/spo2/i.test(statusLower)) missingBits.push('SpO2 khí trời/oxy');
+    }
+    if (!/nội soi|ct\s*cổ|ct\s*đầu\s*cổ/i.test(clsLower)) {
+      missingBits.push('Nội soi TMH/thanh quản hoặc CT cổ');
+    }
+    if (missingBits.length > 0) {
+      items.push({
+        id: 'cls-hn',
+        level: 'warning',
+        category: 'CLS Khó thở / Đầu cổ',
+        message: `Nhóm Đầu cổ/Đường thở: nên bổ sung ${missingBits.join(' và ')}.`,
+      });
+    }
+  }
+
+  // 5c. Tràn dịch màng phổi / Màng ngoài tim
+  if (
+    draft.templateId === 'ipc-dlmp' ||
+    draft.templateId === 'mo-mang-ngoai-tim' ||
+    /tràn dịch màng phổi|tdmp|ipc|dlmp|tràn dịch màng ngoài tim|chèn ép tim/i.test(corpus)
+  ) {
+    const missingBits: string[] = [];
+    if (!/xq|x-?quang|siêu âm|ct\s*ngực|siêu âm tim/i.test(clsLower)) {
+      missingBits.push('XQ ngực / Siêu âm màng phổi (hoặc Siêu âm tim)');
+    }
+    if (!/spo2|ha\b|huyết áp/i.test(statusLower)) {
+      missingBits.push('SpO2 / Sinh hiệu');
+    }
+    if (missingBits.length > 0) {
+      items.push({
+        id: 'cls-thorax',
+        level: 'warning',
+        category: 'CLS Tràn dịch / Lồng ngực',
+        message: `Nhóm Tràn dịch: chưa thấy ${missingBits.join(' và ')}.`,
+      });
+    }
+  }
+
+  // 5d. Niệu quản / Mở thận ra da
+  if (
+    draft.templateId === 'mo-nieu-quan-than' ||
+    /thận ứ nước|mở thận ra da|pcn|niệu quản|tụt sonde/i.test(corpus)
+  ) {
+    const missingBits: string[] = [];
+    if (!/siêu âm|ct\s*bụng|ct\s*hệ\s*niệu/i.test(clsLower)) {
+      missingBits.push('Siêu âm/CT thận ứ nước');
+    }
+    if (!/creatinine|cre\b|egfr|kali|k\+/i.test(clsLower)) {
+      missingBits.push('Creatinine / Kali máu');
+    }
+    if (missingBits.length > 0) {
+      items.push({
+        id: 'cls-uro',
+        level: 'warning',
+        category: 'CLS Thận / Niệu quản',
+        message: `Nhóm Niệu: nên ghi rõ ${missingBits.join(' và ')} trong CLS.`,
+      });
+    }
+  }
+
+  return items;
+}
 
 export interface ScrubStats {
   names: number;
@@ -137,11 +359,12 @@ export function computeEstimatedAge(birthYearRaw: string, referenceYear = new Da
 }
 
 /**
- * Formats a concise, authentic Vietnamese on-call Viber message.
+ * Formats a clean, natural Vietnamese on-call Viber/Zalo message:
+ * Dạ e báo bệnh [Khoa] -> CĐ -> GPB -> ĐT -> Hiện/Khám -> CLS -> Chuẩn bị mổ -> [Khoa] mời [thủ thuật/xin định hướng] ạ.
  * Note: PII is ONLY formatted into clipboard string in RAM, never saved.
  */
 export function formatViberReport(draft: ClinicalReportDraft, pii: EphemeralPatientPII): string {
-  const deptLabel = getConsultDepartmentLabel(draft.consultDepartment);
+  const deptName = getCleanDepartmentShortName(draft.consultDepartment);
   const template = getTemplateById(draft.templateId);
 
   const identityBits: string[] = [];
@@ -150,29 +373,38 @@ export function formatViberReport(draft: ClinicalReportDraft, pii: EphemeralPati
   if (pii.birthYear.trim()) identityBits.push(`SN ${pii.birthYear.trim()}`);
   if (pii.patientId.trim()) identityBits.push(`ID: ${pii.patientId.trim()}`);
 
-  const xntpText =
-    draft.xntpStatus === 'Đủ'
-      ? 'Đủ'
-      : `Thiếu${draft.xntpDetail.trim() ? ` (${draft.xntpDetail.trim()})` : ''}`;
-
+  const xntp = summarizeXntpChecklist(draft.xntpChecklist);
   const ckbcnkText =
     draft.ckbcnkStatus === 'Đủ'
-      ? 'Đủ'
-      : `Đang bổ sung${draft.ckbcnkDetail.trim() ? ` (${draft.ckbcnkDetail.trim()})` : ''}`;
+      ? 'CKBCNK: Đủ'
+      : `CKBCNK: Đang bổ sung${draft.ckbcnkDetail.trim() ? ` (${draft.ckbcnkDetail.trim()})` : ''}`;
 
-  const lines: string[] = [`Dạ em báo bệnh khoa ${deptLabel} (${template.label}):`];
+  const prepParts: string[] = [];
+  prepParts.push(
+    draft.lastMealTime.trim()
+      ? `Ăn bữa cuối ${draft.lastMealTime.trim()}`
+      : 'Ăn bữa cuối: chưa ghi nhận'
+  );
+  prepParts.push(xntp.summaryText);
+  prepParts.push(ckbcnkText);
+  prepParts.push(`Tư vấn/đồng ý mổ: ${draft.surgeryConsent}`);
+
+  const rawProposal = (draft.proposal.trim() || template.defaultProposal)
+    .replace(/^(?:em\s*xin\s*hướng|xin\s*hướng)\s*[:.-]?\s*/i, '')
+    .replace(/[.!\s]+$/, '')
+    .replace(/\s*ạ$/i, '');
+
+  const lines: string[] = [`Dạ e báo bệnh ${deptName}:`];
   if (identityBits.length > 0) {
     lines.push(`- BN: ${identityBits.join(' – ')}`);
   }
   if (draft.diagnosis.trim()) lines.push(`- CĐ: ${draft.diagnosis.trim()}`);
   if (draft.pathology.trim()) lines.push(`- GPB: ${draft.pathology.trim()}`);
   if (draft.priorTreatment.trim()) lines.push(`- ĐT: ${draft.priorTreatment.trim()}`);
-  if (draft.currentStatus.trim()) lines.push(`- Hiện: ${draft.currentStatus.trim()}`);
+  if (draft.currentStatus.trim()) lines.push(`- Hiện/Khám: ${draft.currentStatus.trim()}`);
   if (draft.paraclinical.trim()) lines.push(`- CLS: ${draft.paraclinical.trim()}`);
-  lines.push(`- XNTP: ${xntpText} | CKBCNK: ${ckbcnkText}`);
-  lines.push(
-    `- Em xin hướng: ${draft.proposal.trim() || template.defaultProposal}`
-  );
+  lines.push(`- Chuẩn bị mổ: ${prepParts.join(' | ')}`);
+  lines.push(`${deptName} mời ${rawProposal} ạ.`);
 
   return lines.join('\n');
 }
@@ -458,15 +690,16 @@ export function anonymizeDraftToCase(
   const diagnosis = clean(draft.diagnosis);
   const pathology = clean(draft.pathology);
   const priorTreatment = clean(draft.priorTreatment);
-  const currentStatus = clean(draft.currentStatus);
+  const lastMealCleaned = clean(draft.lastMealTime);
+  const currentStatusBase = clean(draft.currentStatus);
+  const currentStatus = lastMealCleaned
+    ? `${currentStatusBase}${currentStatusBase ? ' | ' : ''}Ăn bữa cuối: ${lastMealCleaned}`
+    : currentStatusBase;
   const paraclinical = clean(draft.paraclinical);
   const managementDirection = clean(draft.proposal || template.defaultProposal);
   const personalLesson = clean(draft.personalLesson);
 
-  const xntpSummary =
-    draft.xntpStatus === 'Đủ'
-      ? 'Đủ'
-      : `Thiếu${draft.xntpDetail.trim() ? `: ${clean(draft.xntpDetail)}` : ''}`;
+  const xntpSummary = summarizeXntpChecklist(draft.xntpChecklist).summaryText;
 
   const ckbcnkSummary =
     draft.ckbcnkStatus === 'Đủ'

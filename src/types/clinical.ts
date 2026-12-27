@@ -15,6 +15,18 @@ export interface EphemeralPatientPII {
   patientId: string;
 }
 
+export type XntpItemId =
+  | 'tpttbm'
+  | 'ast-alt'
+  | 'creatinine'
+  | 'dong-mau'
+  | 'viem-gan-hiv'
+  | 'xq-ct-nguc'
+  | 'ecg'
+  | 'abo-rh';
+
+export type SurgeryConsentStatus = 'Đã tư vấn & đồng ý' | 'Chưa / Đang tư vấn';
+
 export interface ClinicalReportDraft {
   consultDepartment: ConsultDepartmentId;
   templateId: string;
@@ -22,13 +34,14 @@ export interface ClinicalReportDraft {
   diagnosis: string; // CĐ
   pathology: string; // GPB
   priorTreatment: string; // ĐT
-  currentStatus: string; // Hiện tại (Sinh hiệu, khám, cử ăn cuối)
+  currentStatus: string; // Hiện/Khám (Sinh hiệu, khám lâm sàng)
+  lastMealTime: string; // Ăn bữa cuối (tách riêng, VD: 08:00 hoặc 8h)
   paraclinical: string; // CLS (CT/Nội soi/Siêu âm)
-  xntpStatus: 'Đủ' | 'Thiếu';
-  xntpDetail: string;
+  xntpChecklist: Record<XntpItemId, boolean>;
   ckbcnkStatus: 'Đủ' | 'Đang bổ sung';
   ckbcnkDetail: string;
-  proposal: string; // Đề xuất / Xin hướng
+  surgeryConsent: SurgeryConsentStatus;
+  proposal: string; // Đề xuất / Mời thủ thuật / Xin định hướng
   personalLesson: string; // Ghi chú bài học riêng (không xuất vào tin Viber)
 }
 
