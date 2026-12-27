@@ -23,6 +23,10 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({ open, onCl
     firebaseReady,
     syncStatus,
     syncError,
+    lastSyncedAt,
+    cases,
+    cards,
+    medCards,
     signInGoogle,
     signOutUser,
     configureFirebase,
@@ -105,15 +109,41 @@ export const SyncSettingsModal: React.FC<SyncSettingsModalProps> = ({ open, onCl
               <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-night-850 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-bold">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Đang đồng bộ thời gian thực</span>
+                    <div className="flex items-center gap-1.5 text-xs font-bold">
+                      <CheckCircle2
+                        className={`w-4 h-4 ${
+                          syncStatus === 'error'
+                            ? 'text-rose-500'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
+                      />
+                      <span
+                        className={
+                          syncStatus === 'error'
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }
+                      >
+                        {syncStatus === 'error'
+                          ? 'Đã đăng nhập nhưng Firestore báo lỗi (xem bên dưới)'
+                          : syncStatus === 'syncing'
+                            ? 'Đang đồng bộ với Firestore...'
+                            : 'Đang đồng bộ thời gian thực'}
+                      </span>
                     </div>
                     <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white truncate">
                       {user.displayName || 'Bác sĩ Nội trú'}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                       {user.email}
+                    </p>
+                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
+                      Dữ liệu hiện có: <strong>{cases.length}</strong> ca ·{' '}
+                      <strong>{cards.length}</strong> thẻ vấn đáp ·{' '}
+                      <strong>{medCards.length}</strong> thẻ thuốc
+                      {lastSyncedAt
+                        ? ` · Đồng bộ lúc ${new Date(lastSyncedAt).toLocaleTimeString('vi-VN')}`
+                        : ''}
                     </p>
                   </div>
                   {user.photoURL && (

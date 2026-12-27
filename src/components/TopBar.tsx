@@ -45,17 +45,21 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenRotationPicker, onOpenSync
           >
             {syncStatus === 'syncing' ? (
               <RefreshCw className="w-4 h-4 text-sky-500 animate-spin" />
+            ) : syncStatus === 'error' ? (
+              <CloudOff className="w-4 h-4 text-rose-500" />
             ) : user ? (
               <Cloud className="w-4 h-4 text-emerald-500" />
             ) : (
               <CloudOff className="w-4 h-4 text-slate-400" />
             )}
             <span className="hidden xs:inline">
-              {user ? 'Cloud' : 'Sync'}
+              {syncStatus === 'error' ? 'Lỗi Sync' : user ? 'Cloud' : 'Sync'}
             </span>
-            {user && (
+            {syncStatus === 'error' ? (
+              <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" />
+            ) : user ? (
               <span className="w-2 h-2 rounded-full bg-emerald-500" />
-            )}
+            ) : null}
           </button>
 
           <button

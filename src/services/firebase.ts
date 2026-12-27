@@ -58,6 +58,51 @@ let appInstance: FirebaseApp | null = null;
 let authInstance: Auth | null = null;
 let dbInstance: Firestore | null = null;
 
+/**
+ * Recursively strips `undefined` values because Firestore `setDoc` throws an error
+ * if any nested field (e.g. `fsrs.last_review` or `source_case_id`) is `undefined`.
+ */
+function stripUndefinedDeep<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefinedDeep(item)) as unknown as T;
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        out[k] = stripUndefinedDeep(v);
+      }
+    }
+    return out as T;
+  }
+  return value;
+}
+
+export function formatFirebaseError(err: unknown): string {
+  const code = (err as { code?: string })?.code || '';
+  const message = err instanceof Error ? err.message : String(err || '');
+
+  if (code === 'auth/unauthorized-domain' || message.includes('unauthorized-domain')) {
+    return `Tên miền "${window.location.hostname}" chưa được cấp phép! Vào Firebase Console → Authentication → Settings → Authorized domains → bấm Add domain và thêm "${window.location.hostname}".`;
+  }
+  if (code === 'auth/operation-not-allowed') {
+    return 'Chưa bật đăng nhập Google trong Firebase! Vào Firebase Console → Authentication → Sign-in method → bật Google.';
+  }
+  if (code === 'auth/popup-closed-by-user') {
+    return 'Bạn đã đóng cửa sổ đăng nhập Google trước khi hoàn tất.';
+  }
+  if (code === 'permission-denied' || message.includes('Missing or insufficient permissions')) {
+    return 'Firestore đang chặn quyền đọc/ghi (permission-denied)! Vào Firebase Console → Firestore Database → Rules → cho phép "request.auth != null && request.auth.uid == userId" rồi bấm Publish.';
+  }
+  if (code === 'not-found' || message.includes('database (default) does not exist')) {
+    return 'Chưa tạo Firestore Database! Vào Firebase Console → Firestore Database → bấm Create database.';
+  }
+  if (code === 'unavailable' || message.includes('client is offline')) {
+    return 'Không có kết nối mạng tới Firestore. Dữ liệu vẫn được lưu cục bộ và sẽ tự đồng bộ khi có mạng.';
+  }
+  return message || 'Lỗi đồng bộ Firebase không xác định.';
+}
+
 function readEnvConfig(): FirebaseRuntimeConfig | null {
   if (
     DEFAULT_FIREBASE_CONFIG.apiKey &&
@@ -128,6 +173,7 @@ export function initFirebaseServices(): { auth: Auth; db: Firestore } | null {
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
+      ignoreUndefinedProperties: true,
     });
   } catch {
     dbInstance = getFirestore(appInstance);
@@ -136,12 +182,10 @@ export function initFirebaseServices(): { auth: Auth; db: Firestore } | null {
   return { auth: authInstance, db: dbInstance };
 }
 
-function isStandaloneIOS(): boolean {
-  const nav = window.navigator as Navigator & { standalone?: boolean };
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  return isIOS && (nav.standalone === true || window.matchMedia('(display-mode: standalone)').matches);
-}
-
+/**
+ * Always attempts `signInWithPopup` first — works reliably on Desktop AND modern iOS Safari/PWA
+ * (unlike `signInWithRedirect` which Safari ITP often breaks across github.io <-> firebaseapp.com).
+ */
 export async function signInWithGoogleOneTap(): Promise<User | null> {
   const services = initFirebaseServices();
   if (!services) {
@@ -151,17 +195,15 @@ export async function signInWithGoogleOneTap(): Promise<User | null> {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
 
-  if (isStandaloneIOS()) {
-    await signInWithRedirect(services.auth, provider);
-    return null;
-  }
-
   try {
     const result = await signInWithPopup(services.auth, provider);
     return result.user;
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code;
-    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+    if (
+      code === 'auth/popup-blocked' ||
+      code === 'auth/operation-not-supported-in-this-environment'
+    ) {
       await signInWithRedirect(services.auth, provider);
       return null;
     }
@@ -169,14 +211,14 @@ export async function signInWithGoogleOneTap(): Promise<User | null> {
   }
 }
 
-export async function completeRedirectSignIn(): Promise<User | null> {
+export async function completeRedirectSignIn(): Promise<{ user: User | null; error?: string }> {
   const services = initFirebaseServices();
-  if (!services) return null;
+  if (!services) return { user: null };
   try {
     const result = await getRedirectResult(services.auth);
-    return result?.user ?? null;
-  } catch {
-    return null;
+    return { user: result?.user ?? null };
+  } catch (err) {
+    return { user: null, error: formatFirebaseError(err) };
   }
 }
 
@@ -210,9 +252,10 @@ function assertNoPIIFields(payload: Record<string, unknown>): void {
 export async function pushCaseToFirestore(uid: string, record: AnonymizedCaseRecord): Promise<void> {
   const services = initFirebaseServices();
   if (!services) return;
-  assertNoPIIFields(record as unknown as Record<string, unknown>);
-  const ref = doc(services.db, 'users', uid, 'cases', record.id);
-  await setDoc(ref, record, { merge: true });
+  const clean = stripUndefinedDeep(record);
+  assertNoPIIFields(clean as unknown as Record<string, unknown>);
+  const ref = doc(services.db, 'users', uid, 'cases', clean.id);
+  await setDoc(ref, clean, { merge: true });
 }
 
 export async function deleteCaseFromFirestore(uid: string, caseId: string): Promise<void> {
@@ -225,8 +268,9 @@ export async function deleteCaseFromFirestore(uid: string, caseId: string): Prom
 export async function pushCardToFirestore(uid: string, card: OralExamCard): Promise<void> {
   const services = initFirebaseServices();
   if (!services) return;
-  const ref = doc(services.db, 'users', uid, 'cards', card.id);
-  await setDoc(ref, card, { merge: true });
+  const clean = stripUndefinedDeep(card);
+  const ref = doc(services.db, 'users', uid, 'cards', clean.id);
+  await setDoc(ref, clean, { merge: true });
 }
 
 export async function deleteCardFromFirestore(uid: string, cardId: string): Promise<void> {
@@ -239,8 +283,9 @@ export async function deleteCardFromFirestore(uid: string, cardId: string): Prom
 export async function pushMedCardToFirestore(uid: string, medCard: InternalMedCard): Promise<void> {
   const services = initFirebaseServices();
   if (!services) return;
-  const ref = doc(services.db, 'users', uid, 'medCards', medCard.id);
-  await setDoc(ref, medCard, { merge: true });
+  const clean = stripUndefinedDeep(medCard);
+  const ref = doc(services.db, 'users', uid, 'medCards', clean.id);
+  await setDoc(ref, clean, { merge: true });
 }
 
 export async function deleteMedCardFromFirestore(uid: string, medCardId: string): Promise<void> {
@@ -253,8 +298,9 @@ export async function deleteMedCardFromFirestore(uid: string, medCardId: string)
 export async function pushPreferencesToFirestore(uid: string, prefs: UserPreferences): Promise<void> {
   const services = initFirebaseServices();
   if (!services) return;
+  const clean = stripUndefinedDeep(prefs);
   const ref = doc(services.db, 'users', uid, 'profile', 'settings');
-  await setDoc(ref, prefs, { merge: true });
+  await setDoc(ref, clean, { merge: true });
 }
 
 export async function pullUserSnapshotFromFirestore(uid: string): Promise<{
@@ -287,35 +333,52 @@ export async function pullUserSnapshotFromFirestore(uid: string): Promise<{
 export function subscribeCloudCollections(
   uid: string,
   handlers: {
-    onCases: (cases: AnonymizedCaseRecord[]) => void;
-    onCards: (cards: OralExamCard[]) => void;
-    onMedCards: (medCards: InternalMedCard[]) => void;
+    onCases: (cases: AnonymizedCaseRecord[], fromServer: boolean) => void;
+    onCards: (cards: OralExamCard[], fromServer: boolean) => void;
+    onMedCards: (medCards: InternalMedCard[], fromServer: boolean) => void;
     onPrefs: (prefs: UserPreferences) => void;
+    onError: (err: unknown) => void;
   }
 ): () => void {
   const services = initFirebaseServices();
   if (!services) return () => {};
 
-  const unsubCases = onSnapshot(collection(services.db, 'users', uid, 'cases'), (snap) => {
-    const list = snap.docs.map((d) => d.data() as AnonymizedCaseRecord);
-    handlers.onCases(list);
-  });
+  const unsubCases = onSnapshot(
+    collection(services.db, 'users', uid, 'cases'),
+    (snap) => {
+      const list = snap.docs.map((d) => d.data() as AnonymizedCaseRecord);
+      handlers.onCases(list, !snap.metadata.fromCache && !snap.metadata.hasPendingWrites);
+    },
+    handlers.onError
+  );
 
-  const unsubCards = onSnapshot(collection(services.db, 'users', uid, 'cards'), (snap) => {
-    const list = snap.docs.map((d) => d.data() as OralExamCard);
-    handlers.onCards(list);
-  });
+  const unsubCards = onSnapshot(
+    collection(services.db, 'users', uid, 'cards'),
+    (snap) => {
+      const list = snap.docs.map((d) => d.data() as OralExamCard);
+      handlers.onCards(list, !snap.metadata.fromCache && !snap.metadata.hasPendingWrites);
+    },
+    handlers.onError
+  );
 
-  const unsubMedCards = onSnapshot(collection(services.db, 'users', uid, 'medCards'), (snap) => {
-    const list = snap.docs.map((d) => d.data() as InternalMedCard);
-    handlers.onMedCards(list);
-  });
+  const unsubMedCards = onSnapshot(
+    collection(services.db, 'users', uid, 'medCards'),
+    (snap) => {
+      const list = snap.docs.map((d) => d.data() as InternalMedCard);
+      handlers.onMedCards(list, !snap.metadata.fromCache && !snap.metadata.hasPendingWrites);
+    },
+    handlers.onError
+  );
 
-  const unsubPrefs = onSnapshot(doc(services.db, 'users', uid, 'profile', 'settings'), (snap) => {
-    if (snap.exists()) {
-      handlers.onPrefs(snap.data() as UserPreferences);
-    }
-  });
+  const unsubPrefs = onSnapshot(
+    doc(services.db, 'users', uid, 'profile', 'settings'),
+    (snap) => {
+      if (snap.exists()) {
+        handlers.onPrefs(snap.data() as UserPreferences);
+      }
+    },
+    handlers.onError
+  );
 
   return () => {
     unsubCases();

@@ -13,6 +13,7 @@ import {
   deleteCardFromFirestore,
   deleteCaseFromFirestore,
   deleteMedCardFromFirestore,
+  formatFirebaseError,
   isFirebaseConfigured,
   pullUserSnapshotFromFirestore,
   pushCardToFirestore,
@@ -115,6 +116,7 @@ interface AppContextValue {
   firebaseReady: boolean;
   syncStatus: SyncStatus;
   syncError: string | null;
+  lastSyncedAt: string | null;
   signInGoogle: () => Promise<void>;
   signOutUser: () => Promise<void>;
   configureFirebase: (config: FirebaseRuntimeConfig) => Promise<void>;
@@ -153,6 +155,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [firebaseReady, setFirebaseReady] = useState<boolean>(() => isFirebaseConfigured());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local');
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
 
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -268,12 +271,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       ]);
 
       setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Không thể đồng bộ Firestore.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       setSyncStatus('error');
+      showToast(msg, 'error');
     }
-  }, []);
+  }, [showToast]);
 
   // Auth listener + real-time Firestore subscription
   useEffect(() => {
@@ -283,7 +288,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return;
     }
 
-    completeRedirectSignIn().catch(() => undefined);
+    completeRedirectSignIn().then((res) => {
+      if (res.error) {
+        setSyncError(res.error);
+        setSyncStatus('error');
+        showToast(res.error, 'error');
+      }
+    });
 
     let unsubCloud: (() => void) | null = null;
     const unsubAuth = subscribeAuthState((authUser) => {
@@ -296,20 +307,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (authUser) {
         performInitialCloudMerge(authUser.uid).then(() => {
           unsubCloud = subscribeCloudCollections(authUser.uid, {
-            onCases: (cloudCases) => {
-              if (cloudCases.length > 0) {
-                setCases((prev) => mergeCaseLists(prev, cloudCases));
+            onCases: (cloudCases, fromServer) => {
+              const sorted = [...cloudCases].sort(
+                (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+              );
+              setCases((prev) => (fromServer ? sorted : mergeCaseLists(prev, sorted)));
+              if (fromServer) {
+                setSyncStatus('synced');
+                setLastSyncedAt(new Date().toISOString());
               }
             },
-            onCards: (cloudCards) => {
+            onCards: (cloudCards, fromServer) => {
               const filtered = cloudCards.filter((c) => !isLegacySeedOralCard(c));
-              if (filtered.length > 0) {
-                setCards((prev) => mergeCardLists(prev, filtered));
+              setCards((prev) => (fromServer ? filtered : mergeCardLists(prev, filtered)));
+              if (fromServer) {
+                setSyncStatus('synced');
+                setLastSyncedAt(new Date().toISOString());
               }
             },
-            onMedCards: (cloudMedCards) => {
-              if (cloudMedCards.length > 0) {
-                setMedCards((prev) => mergeMedCardLists(prev, cloudMedCards));
+            onMedCards: (cloudMedCards, fromServer) => {
+              const sorted = mergeMedCardLists([], cloudMedCards);
+              setMedCards((prev) => (fromServer ? sorted : mergeMedCardLists(prev, sorted)));
+              if (fromServer) {
+                setSyncStatus('synced');
+                setLastSyncedAt(new Date().toISOString());
               }
             },
             onPrefs: (cloudPrefs) => {
@@ -319,10 +340,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 return cloudTs > prevTs ? cloudPrefs : prev;
               });
             },
+            onError: (err) => {
+              const msg = formatFirebaseError(err);
+              setSyncError(msg);
+              setSyncStatus('error');
+            },
           });
         });
       } else {
         setSyncStatus('local');
+        setLastSyncedAt(null);
       }
     });
 
@@ -330,7 +357,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubAuth();
       if (unsubCloud) unsubCloud();
     };
-  }, [firebaseReady, performInitialCloudMerge]);
+  }, [firebaseReady, performInitialCloudMerge, showToast]);
 
   const setActiveRotationId = useCallback(
     (id: RotationId) => {
@@ -365,11 +392,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user) {
         setSyncStatus('syncing');
         pushCaseToFirestore(user.uid, record)
-          .then(() => setSyncStatus('synced'))
-          .catch(() => setSyncStatus('error'));
+          .then(() => {
+            setSyncStatus('synced');
+            setSyncError(null);
+            setLastSyncedAt(new Date().toISOString());
+          })
+          .catch((err) => {
+            const msg = formatFirebaseError(err);
+            setSyncError(msg);
+            setSyncStatus('error');
+            showToast(`Lỗi đẩy lên Firestore: ${msg}`, 'error');
+          });
       }
     },
-    [user]
+    [user, showToast]
   );
 
   const updateCaseLesson = useCallback(
@@ -435,8 +471,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user) {
         setSyncStatus('syncing');
         pushCardToFirestore(user.uid, newCard)
-          .then(() => setSyncStatus('synced'))
-          .catch(() => setSyncStatus('error'));
+          .then(() => {
+            setSyncStatus('synced');
+            setSyncError(null);
+            setLastSyncedAt(new Date().toISOString());
+          })
+          .catch((err) => {
+            const msg = formatFirebaseError(err);
+            setSyncError(msg);
+            setSyncStatus('error');
+            showToast(`Lỗi đồng bộ thẻ: ${msg}`, 'error');
+          });
       }
 
       showToast('Đã tạo thẻ vấn đáp FSRS mới!');
@@ -473,8 +518,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           await Promise.all(created.map((c) => pushCardToFirestore(user.uid, c)));
           setSyncStatus('synced');
-        } catch {
+          setSyncError(null);
+          setLastSyncedAt(new Date().toISOString());
+        } catch (err) {
+          const msg = formatFirebaseError(err);
+          setSyncError(msg);
           setSyncStatus('error');
+          showToast(`Lỗi đẩy hàng loạt lên Firestore: ${msg}`, 'error');
+          return created.length;
         }
       }
 
@@ -507,8 +558,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user && updatedCard) {
         setSyncStatus('syncing');
         pushCardToFirestore(user.uid, updatedCard)
-          .then(() => setSyncStatus('synced'))
-          .catch(() => setSyncStatus('error'));
+          .then(() => {
+            setSyncStatus('synced');
+            setSyncError(null);
+            setLastSyncedAt(new Date().toISOString());
+          })
+          .catch((err) => {
+            const msg = formatFirebaseError(err);
+            setSyncError(msg);
+            setSyncStatus('error');
+          });
       }
     },
     [user]
@@ -546,8 +605,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (user) {
         setSyncStatus('syncing');
         pushMedCardToFirestore(user.uid, created)
-          .then(() => setSyncStatus('synced'))
-          .catch(() => setSyncStatus('error'));
+          .then(() => {
+            setSyncStatus('synced');
+            setSyncError(null);
+            setLastSyncedAt(new Date().toISOString());
+          })
+          .catch((err) => {
+            const msg = formatFirebaseError(err);
+            setSyncError(msg);
+            setSyncStatus('error');
+            showToast(`Lỗi đồng bộ thẻ thuốc: ${msg}`, 'error');
+          });
       }
       showToast('Đã lưu thẻ thuốc / xử trí trực Nội!');
       return created;
@@ -565,8 +633,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         try {
           await Promise.all(cardsToAdd.map((c) => pushMedCardToFirestore(user.uid, c)));
           setSyncStatus('synced');
-        } catch {
+          setSyncError(null);
+          setLastSyncedAt(new Date().toISOString());
+        } catch (err) {
+          const msg = formatFirebaseError(err);
+          setSyncError(msg);
           setSyncStatus('error');
+          showToast(`Lỗi đồng bộ thẻ thuốc: ${msg}`, 'error');
+          return cardsToAdd.length;
         }
       }
 
@@ -663,7 +737,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await signInWithGoogleOneTap();
       showToast('Đã đăng nhập Google & bật đồng bộ Firestore!');
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Đăng nhập Google thất bại.';
+      const msg = formatFirebaseError(err);
       setSyncError(msg);
       setSyncStatus('error');
       showToast(msg, 'error');
@@ -750,6 +824,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         firebaseReady,
         syncStatus,
         syncError,
+        lastSyncedAt,
         signInGoogle,
         signOutUser,
         configureFirebase,
