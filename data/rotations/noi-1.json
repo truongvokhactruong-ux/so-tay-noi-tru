@@ -1,12 +1,12 @@
 {
   "rotation_id": "noi-1",
-  "rotation_name": "Nội 1",
+  "rotation_name": "Nội 1 — Huyết học",
   "block": "noi",
-  "clinical_pearl": "Trong cấp cứu Nội Ung bướu, nhận diện sớm 4 tình huống nguy kịch: Sốt giảm bạch cầu hạt, Chèn ép tim cấp ác tính, Chèn ép tĩnh mạch chủ trên và Chèn ép tủy cấp.",
+  "clinical_pearl": "Hai cấp cứu tối khẩn của Nội 1 (Huyết học): Sốt giảm bạch cầu hạt (kháng sinh tĩnh mạch phổ rộng trong vòng 60 phút) và Hội chứng ly giải bướu (TLS — truyền dịch tích cực, Allopurinol/Rasburicase, theo dõi K+/Ca2+/PO4/Uric mỗi 4–6h).",
   "common_procedures": [
-    "Mở màng ngoài tim / Hội chẩn chọc hút màng ngoài tim cấp cứu",
-    "Đặt/Rút IPC - DLMP",
-    "Xin định hướng / Bàn giao kíp trực cấp cứu nội khoa"
+    "Xử trí Sốt giảm bạch cầu hạt & Hội chứng ly giải bướu (TLS)",
+    "Quản lý giảm tiểu cầu nặng / xuất huyết / truyền chế phẩm máu",
+    "Xin định hướng / Bàn giao kíp trực"
   ],
   "sample_questions": [],
   "sample_cases": []

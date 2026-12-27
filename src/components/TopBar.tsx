@@ -29,8 +29,8 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenRotationPicker, onOpenSync
             <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
               Đang trực: {activeRotation.name}
             </span>
-            <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400">
-              ({activeRotation.blockLabel})
+            <span className="hidden sm:inline text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]">
+              ({activeRotation.focusSummary})
             </span>
             <ChevronDown className="w-3.5 h-3.5 text-teal-600 dark:text-teal-400 shrink-0" />
           </button>

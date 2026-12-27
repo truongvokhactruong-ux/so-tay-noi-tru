@@ -1,12 +1,12 @@
 {
   "rotation_id": "noi-2",
-  "rotation_name": "Nội 2",
+  "rotation_name": "Nội 2 — Nội phụ khoa phổi",
   "block": "noi",
-  "clinical_pearl": "Theo dõi kỹ độc tính tiêu hóa của Fluoropyrimidine/Irinotecan (tiêu chảy độ 3–4, viêm niêm mạc), nhiễm trùng đường mật trên bệnh nhân đặt stent mật và thời điểm ngưng Bevacizumab trước khi hội chẩn Ngoại.",
+  "clinical_pearl": "Cảnh giác chèn ép tim cấp ác tính, tràn dịch màng phổi tái lập nhanh (IPC/DLMP), SIADH ở K phổi tế bào nhỏ, và thận ứ nước tăng Creatinine trước hóa trị Cisplatin ở K phụ khoa.",
   "common_procedures": [
-    "Hội chẩn Mở HMNT (dự phòng/cấp cứu)",
-    "Hội chẩn Nối vị tràng / Đặt stent tá tràng",
-    "Xin định hướng / Bàn giao kíp trực"
+    "Hội chẩn Đặt/Rút IPC - DLMP & Mở màng ngoài tim",
+    "Hội chẩn Mở thận ra da trước hóa trị Cisplatin",
+    "Xử trí ho ra máu / xuất huyết âm đạo / sốt giảm bạch cầu hạt"
   ],
   "sample_questions": [],
   "sample_cases": []

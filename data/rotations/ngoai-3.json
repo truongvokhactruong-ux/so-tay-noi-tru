@@ -1,12 +1,13 @@
 {
   "rotation_id": "ngoai-3",
-  "rotation_name": "Ngoại 3",
+  "rotation_name": "Ngoại 3 — Ngực bụng",
   "block": "ngoai",
-  "clinical_pearl": "Trong K phụ khoa tái phát vùng chậu, chú ý biến chứng chèn ép niệu quản 2 bên gây suy thận sau thận, rò bàng quang/trực tràng âm đạo và huyết khối tĩnh mạch sâu.",
+  "clinical_pearl": "Luôn hỏi kỹ ngày truyền Bevacizumab/Anti-VEGF gần nhất, thuốc kháng đông và đánh giá CT bụng (manh tràng giãn, hơi tự do) hoặc XQ/siêu âm màng phổi trước khi quyết định mổ mở HMNT, nối vị tràng hay dẫn lưu màng phổi.",
   "common_procedures": [
-    "Hội chẩn mở thận ra da trong K cổ tử cung xâm lấn",
-    "Mở HMNT giải áp trong K buồng trứng / rò trực tràng âm đạo",
-    "Bàn giao hậu phẫu cắt tử cung tận gốc / giảm tổng khối u"
+    "Mở HMNT (dự phòng/cấp cứu)",
+    "Nối vị tràng / Sửa ống mở hỗng tràng",
+    "Đặt/Rút IPC - DLMP",
+    "Mở niệu quản/thận ra da"
   ],
   "sample_questions": [],
   "sample_cases": []

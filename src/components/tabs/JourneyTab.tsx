@@ -497,7 +497,10 @@ export const JourneyTab: React.FC = () => {
                         <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                           {rot.shortName}
                         </p>
-                        <p className="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                        <p className="text-[10px] text-teal-600 dark:text-teal-400 font-medium truncate">
+                          {rot.focusSummary}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-500 dark:text-slate-400">
                           {countCases} ca · {countCards} thẻ
                         </p>
                       </button>

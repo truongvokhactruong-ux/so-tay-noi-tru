@@ -1,12 +1,12 @@
 {
   "rotation_id": "ngoai-5",
-  "rotation_name": "Ngoại 5",
+  "rotation_name": "Ngoại 5 — Ngoại vú",
   "block": "ngoai",
-  "clinical_pearl": "Đường thở trong K đầu cổ có thể xấu đi đột ngột trong vòng vài phút: chuẩn bị bộ khai khí đạo tại giường và không bao giờ dùng giãn cơ mù khi nghi ngờ khó thở thanh quản.",
+  "clinical_pearl": "Theo dõi sát dẫn lưu áp lực âm hậu phẫu đoạn nhũ / nạo hạch nách, phát hiện sớm tụ máu vết mổ, hoại tử vạt da và các trường hợp u vú loét chảy máu cấp cứu.",
   "common_procedures": [
-    "Khai khí đạo",
-    "Mở dạ dày ra da",
-    "Theo dõi vạt tự do & chảy máu động mạch cảnh (Carotid blowout)"
+    "Theo dõi dẫn lưu áp lực âm hậu phẫu đoạn nhũ / tái tạo vú",
+    "Xử trí chảy máu / nhiễm trùng vết mổ u vú loét",
+    "Xin định hướng / Bàn giao kíp trực"
   ],
   "sample_questions": [],
   "sample_cases": []

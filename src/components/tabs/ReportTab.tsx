@@ -441,7 +441,7 @@ export const ReportTab: React.FC = () => {
                 >
                   {CONSULT_DEPARTMENTS.map((dept) => (
                     <option key={dept.id} value={dept.id}>
-                      {dept.name}
+                      {dept.displayLabel}
                     </option>
                   ))}
                 </select>
@@ -1021,7 +1021,7 @@ export const ReportTab: React.FC = () => {
                     >
                       {CONSULT_DEPARTMENTS.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name}
+                          {d.displayLabel}
                         </option>
                       ))}
                     </select>

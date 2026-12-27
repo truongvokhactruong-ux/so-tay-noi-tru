@@ -1,12 +1,12 @@
 {
   "rotation_id": "noi-4",
-  "rotation_name": "Nội 4",
+  "rotation_name": "Nội 4 — Nội tổng quát",
   "block": "noi",
-  "clinical_pearl": "Bệnh nhân truyền Cisplatin cần đánh giá chức năng thận, điện giải (Mg2+, K+), nước tiểu và hội chẩn giải áp niệu quản sớm nếu có thận ứ nước tăng Creatinine.",
+  "clinical_pearl": "Theo dõi độc tính tiêu hóa/huyết học của hóa trị toàn thân, kiểm soát đau (Morphine cứu hộ), chống nôn CINV và mốc ngưng Bevacizumab trước khi hội chẩn Ngoại.",
   "common_procedures": [
-    "Hội chẩn Mở niệu quản/thận ra da trước hóa trị Cisplatin",
-    "Xin định hướng / Bàn giao kíp trực",
-    "Xử trí phản ứng quá mẫn thuốc hóa trị / sốt giảm bạch cầu hạt"
+    "Hội chẩn Mở HMNT / Nối vị tràng / Mở dạ dày ra da",
+    "Xử trí cấp cứu nội khoa (điện giải, giảm đau, sốt giảm BC hạt)",
+    "Xin định hướng / Bàn giao kíp trực"
   ],
   "sample_questions": [],
   "sample_cases": []
