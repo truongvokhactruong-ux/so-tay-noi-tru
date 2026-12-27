@@ -3,8 +3,10 @@ import {
   Activity,
   AlertOctagon,
   AlertTriangle,
+  BookOpen,
   Calculator,
   ClipboardCopy,
+  ExternalLink,
   FileUp,
   Pencil,
   Pill,
@@ -16,7 +18,13 @@ import {
   Syringe,
   Trash2,
 } from 'lucide-react';
-import { getMedCategoryConfig, MED_CATEGORIES } from '@/config/internalMedCards';
+import {
+  getMedCategoryConfig,
+  HEME_GRADE_TABLE,
+  HOSPITAL_ANTIBIOTICS,
+  MED_CATEGORIES,
+  ORIGINAL_NOTE_DOCS_URL,
+} from '@/config/internalMedCards';
 import {
   DISEASE_GROUPS,
   getRotationById,
@@ -29,7 +37,7 @@ import type { AnonymizedCaseRecord, InternalMedCard, MedCardCategory, PatientGen
 import { detectPotentialPII } from '@/utils/autoImporter';
 import { extractClinicalTags } from '@/utils/viberParser';
 
-type InternalSubView = 'cards' | 'calculators';
+type InternalSubView = 'cards' | 'tables' | 'calculators';
 
 async function copyTextToClipboard(text: string): Promise<boolean> {
   try {
@@ -70,6 +78,7 @@ export const InternalCallTab: React.FC = () => {
 
   const [subView, setSubView] = useState<InternalSubView>('cards');
   const [searchQuery, setSearchQuery] = useState('');
+  const [abxSearchQuery, setAbxSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<MedCardCategory | 'all'>('all');
   const [medModalOpen, setMedModalOpen] = useState(false);
   const [editingMedCard, setEditingMedCard] = useState<InternalMedCard | null>(null);
@@ -101,7 +110,7 @@ export const InternalCallTab: React.FC = () => {
   const [quickNote, setQuickNote] = useState('');
   const [piiBlockReasons, setPiiBlockReasons] = useState<string[]>([]);
 
-  // Filtered & pinned-first med cards
+  // Filtered & pinned-first med cards (natural numeric order for 1..23)
   const filteredMedCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return [...medCards]
@@ -122,9 +131,19 @@ export const InternalCallTab: React.FC = () => {
       })
       .sort((a, b) => {
         if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-        return a.title.localeCompare(b.title, 'vi');
+        return a.title.localeCompare(b.title, 'vi', { numeric: true });
       });
   }, [medCards, searchQuery, categoryFilter]);
+
+  const filteredAntibiotics = useMemo(() => {
+    const q = abxSearchQuery.trim().toLowerCase();
+    if (!q) return HOSPITAL_ANTIBIOTICS;
+    return HOSPITAL_ANTIBIOTICS.filter((item) =>
+      `${item.brand} ${item.generic} ${item.note} ${item.warning || ''}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [abxSearchQuery]);
 
   // === LIVE CALCULATOR OUTPUTS ===
   const morphineCalc = useMemo(() => {
@@ -410,7 +429,7 @@ export const InternalCallTab: React.FC = () => {
               Trực Nội &amp; Thuốc Ung Bướu
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              {medCards.length} thẻ tra cứu cấp cứu/thuốc · Bảng tính nháp chỉnh liều nhanh
+              {medCards.length} thẻ y lệnh offline (NOTE TRỰC NỘI) · Bảng tra cứu &amp; Tính nháp
             </p>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
@@ -420,7 +439,7 @@ export const InternalCallTab: React.FC = () => {
               className="h-9 px-2.5 rounded-xl border border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center gap-1 active:scale-95 transition"
             >
               <FileUp className="w-3.5 h-3.5" />
-              + Nạp tự động
+              + Nạp
             </button>
             <button
               type="button"
@@ -436,31 +455,57 @@ export const InternalCallTab: React.FC = () => {
           </div>
         </div>
 
-        {/* Sub-view Segmented Control */}
-        <div className="p-1 rounded-2xl bg-slate-200/80 dark:bg-night-850 border border-slate-300/60 dark:border-slate-800 grid grid-cols-2 gap-1">
+        {/* Quick Link to Original Google Docs */}
+        <a
+          href={ORIGINAL_NOTE_DOCS_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-night-850 text-xs font-semibold text-sky-700 dark:text-sky-300 flex items-center justify-between active:scale-[0.99] transition"
+        >
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            Mở file Google Docs &ldquo;NOTE TRỰC NỘI&rdquo; gốc
+          </span>
+          <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+        </a>
+
+        {/* 3-Part Sub-view Segmented Control */}
+        <div className="p-1 rounded-2xl bg-slate-200/80 dark:bg-night-850 border border-slate-300/60 dark:border-slate-800 grid grid-cols-3 gap-1">
           <button
             type="button"
             onClick={() => setSubView('cards')}
-            className={`h-9 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+            className={`h-9 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 ${
               subView === 'cards'
                 ? 'bg-white dark:bg-night-700 text-teal-700 dark:text-teal-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             <Pill className="w-3.5 h-3.5" />
-            Thẻ Cấp Cứu &amp; Thuốc
+            Y Lệnh ({medCards.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSubView('tables')}
+            className={`h-9 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 ${
+              subView === 'tables'
+                ? 'bg-white dark:bg-night-700 text-teal-700 dark:text-teal-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Bảng Tra Cứu
           </button>
           <button
             type="button"
             onClick={() => setSubView('calculators')}
-            className={`h-9 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${
+            className={`h-9 rounded-xl text-[11px] sm:text-xs font-bold transition flex items-center justify-center gap-1 ${
               subView === 'calculators'
                 ? 'bg-white dark:bg-night-700 text-teal-700 dark:text-teal-300 shadow-sm'
                 : 'text-slate-600 dark:text-slate-400'
             }`}
           >
             <Calculator className="w-3.5 h-3.5" />
-            Bảng Tính Nháp Chỉnh Liều
+            Tính Nháp
           </button>
         </div>
       </div>
@@ -474,7 +519,7 @@ export const InternalCallTab: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm sốt giảm BC hạt, TLS, Kali, Natri, Morphine, Cefepime, eGFR..."
+              placeholder="Tìm nhanh biệt dược: Vinzix, Trasamin, Cammic, Sandostatin, Atisolu, Grafeel, Buscopan..."
               className="w-full h-11 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-night-900 pl-10 pr-14 text-sm text-slate-900 dark:text-slate-100"
             />
             {searchQuery && (
@@ -500,7 +545,13 @@ export const InternalCallTab: React.FC = () => {
             >
               Tất cả ({medCards.length})
             </button>
-            {MED_CATEGORIES.map((cat) => {
+            {MED_CATEGORIES.filter(
+              (cat) =>
+                cat.id === 'ho-hap-chay-mau' ||
+                cat.id === 'cap-cuu-noi' ||
+                cat.id === 'giam-dau' ||
+                medCards.some((c) => c.category === cat.id)
+            ).map((cat) => {
               const count = medCards.filter((c) => c.category === cat.id).length;
               const selected = categoryFilter === cat.id;
               return (
@@ -514,7 +565,7 @@ export const InternalCallTab: React.FC = () => {
                       : 'bg-white dark:bg-night-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
                   }`}
                 >
-                  {cat.label} ({count})
+                  {cat.shortLabel} ({count})
                 </button>
               );
             })}
@@ -617,13 +668,32 @@ export const InternalCallTab: React.FC = () => {
                   )}
 
                   {card.contraindications.length > 0 && (
-                    <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-2.5 space-y-1">
-                      <p className="text-[11px] font-bold text-rose-600 dark:text-rose-400 flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        Chống chỉ định / Lưu ý đỏ
+                    <div
+                      className={`rounded-xl p-3 space-y-1.5 ${
+                        card.contraindications.some((c) => c.includes('CẢNH BÁO AN TOÀN'))
+                          ? 'border-2 border-rose-500 bg-rose-500/15 shadow-sm'
+                          : 'border border-rose-500/40 bg-rose-500/10'
+                      }`}
+                    >
+                      <p className="text-[11px] font-extrabold uppercase tracking-wide text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                        {card.contraindications.some((c) => c.includes('CẢNH BÁO AN TOÀN')) ? (
+                          <AlertOctagon className="w-4 h-4 shrink-0" />
+                        ) : (
+                          <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                        )}
+                        {card.contraindications.some((c) => c.includes('CẢNH BÁO AN TOÀN'))
+                          ? 'Cảnh báo an toàn lâm sàng / Chống chỉ định'
+                          : 'Chống chỉ định / Lưu ý đỏ'}
                       </p>
                       {card.contraindications.map((c, i) => (
-                        <p key={i} className="text-xs text-rose-900 dark:text-rose-200 leading-relaxed">
+                        <p
+                          key={i}
+                          className={`text-xs leading-relaxed ${
+                            c.includes('CẢNH BÁO AN TOÀN')
+                              ? 'font-bold text-rose-950 dark:text-rose-100'
+                              : 'text-rose-900 dark:text-rose-200'
+                          }`}
+                        >
                           • {c}
                         </p>
                       ))}
@@ -657,10 +727,120 @@ export const InternalCallTab: React.FC = () => {
             {filteredMedCards.length === 0 && (
               <div className="rounded-2xl bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
                 Không tìm thấy thẻ thuốc khớp bộ lọc. Bạn có thể bấm <strong>+ Thẻ mới</strong> hoặc{' '}
-                <strong>+ Nạp tự động</strong> để thêm!
+                <strong>+ Nạp</strong> để thêm!
               </div>
             )}
           </div>
+        </div>
+      ) : subView === 'tables' ? (
+        /* === QUICK REFERENCE TABLES SUB-VIEW (HGB/PLT + 14 HOSPITAL ANTIBIOTICS + GOOGLE DOCS) === */
+        <div className="space-y-4">
+          {/* 1. Anemia (Hgb) & Thrombocytopenia (PLT) Grading Table */}
+          <section className="rounded-2xl bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-ios-card">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Activity className="w-4 h-4 text-rose-500" />
+              Bảng phân độ Thiếu máu (Hgb) &amp; Giảm tiểu cầu (PLT)
+            </h3>
+            <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100 dark:bg-night-850 text-slate-600 dark:text-slate-300">
+                    <th className="py-2 px-3 font-bold">Mức độ</th>
+                    <th className="py-2 px-3 font-bold">Thiếu máu (Hgb)</th>
+                    <th className="py-2 px-3 font-bold">Giảm tiểu cầu (PLT)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {HEME_GRADE_TABLE.map((row) => (
+                    <tr key={row.grade} className="bg-white dark:bg-night-900">
+                      <td className={`py-2 px-3 font-bold ${row.toneClass}`}>{row.grade}</td>
+                      <td className="py-2 px-3 text-slate-800 dark:text-slate-200">{row.hgb}</td>
+                      <td className="py-2 px-3 text-slate-800 dark:text-slate-200">{row.plt}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {/* 2. Hospital Antibiotics Quick Lookup Table */}
+          <section className="rounded-2xl bg-white dark:bg-night-900 border border-slate-200 dark:border-slate-800 p-4 space-y-3 shadow-ios-card">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                <Pill className="w-4 h-4" />
+                Kháng sinh thường dùng tại BV Ung Bướu ({HOSPITAL_ANTIBIOTICS.length})
+              </h3>
+            </div>
+
+            <div className="relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={abxSearchQuery}
+                onChange={(e) => setAbxSearchQuery(e.target.value)}
+                placeholder="Tìm Unasyn, Zidimbiotic, Tienam, Fosmycin, Levogold, Vinphancin, Vancomycin..."
+                className="w-full h-10 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-night-950 pl-9 pr-12 text-xs sm:text-sm text-slate-900 dark:text-slate-100"
+              />
+              {abxSearchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setAbxSearchQuery('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400"
+                >
+                  Xóa
+                </button>
+              )}
+            </div>
+
+            <div className="space-y-2">
+              {filteredAntibiotics.map((abx) => (
+                <div
+                  key={abx.brand}
+                  className={`rounded-xl border p-3 space-y-1 ${
+                    abx.warning
+                      ? 'border-amber-500/45 bg-amber-500/5'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-night-950'
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
+                      {abx.brand}
+                    </span>
+                    <span className="text-[11px] font-semibold text-teal-700 dark:text-teal-300">
+                      {abx.generic}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                    {abx.note}
+                  </p>
+                  {abx.warning && (
+                    <p className="text-xs font-bold text-rose-600 dark:text-rose-400 flex items-start gap-1 pt-0.5">
+                      <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>{abx.warning}</span>
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* 3. Direct Google Docs Card */}
+          <a
+            href={ORIGINAL_NOTE_DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full p-4 rounded-2xl border border-sky-500/40 bg-sky-500/10 flex items-center justify-between gap-3 active:scale-[0.99] transition"
+          >
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-sky-800 dark:text-sky-200">
+                Mở tài liệu gốc &ldquo;NOTE TRỰC NỘI&rdquo; trên Google Docs
+              </p>
+              <p className="text-[11px] text-sky-700/80 dark:text-sky-300/80 truncate">
+                docs.google.com/document/d/1IaqgwMHJIx1PtxMbZ33eCnsXp7KNc9hy3B9uXDvWvrg
+              </p>
+            </div>
+            <ExternalLink className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
+          </a>
         </div>
       ) : (
         /* === CALCULATORS SUB-VIEW === */

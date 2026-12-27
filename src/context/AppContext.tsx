@@ -34,6 +34,7 @@ import {
   loadRotationSeedFiles,
 } from '@/services/seedLoader';
 import {
+  isLegacyDefaultMedCard,
   isLegacySeedOralCard,
   loadLocalCards,
   loadLocalCases,
@@ -148,7 +149,16 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cards, setCards] = useState<OralExamCard[]>(() => loadLocalCards() ?? []);
   const [medCards, setMedCards] = useState<InternalMedCard[]>(() => {
     const local = loadLocalMedCards();
-    return local !== null ? local : DEFAULT_INTERNAL_MED_CARDS;
+    if (local === null) return DEFAULT_INTERNAL_MED_CARDS;
+    // Upgrade legacy 9-card default set (`med-default-*`) to the 23 offline "NOTE TRỰC NỘI" cards
+    // while keeping 100% of user-added / auto-imported cards intact.
+    const hasLegacyDefaults = local.some((c) => isLegacyDefaultMedCard(c));
+    const hasNoteTrucSet = local.some((c) => c.id.startsWith('note-truc-'));
+    if (hasLegacyDefaults || !hasNoteTrucSet) {
+      const userCustomOnly = local.filter((c) => !isLegacyDefaultMedCard(c));
+      return mergeMedCardLists(DEFAULT_INTERNAL_MED_CARDS, userCustomOnly);
+    }
+    return local;
   });
 
   const [user, setUser] = useState<User | null>(null);
@@ -237,9 +247,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         );
       }
 
+      // Remove old 9-card `med-default-*` docs from Firestore if synced previously
+      const legacyCloudMedDefaults = snapshot.medCards.filter((c) => isLegacyDefaultMedCard(c));
+      if (legacyCloudMedDefaults.length > 0) {
+        await Promise.all(
+          legacyCloudMedDefaults.map((c) =>
+            deleteMedCardFromFirestore(uid, c.id).catch(() => undefined)
+          )
+        );
+      }
+
+      const cleanedCloudMedCards = snapshot.medCards.filter((c) => !isLegacyDefaultMedCard(c));
       const mergedCases = mergeCaseLists(casesRef.current, snapshot.cases);
       const mergedCards = mergeCardLists(cardsRef.current, snapshot.cards);
-      const mergedMedCards = mergeMedCardLists(medCardsRef.current, snapshot.medCards);
+      const mergedMedCards = mergeMedCardLists(medCardsRef.current, cleanedCloudMedCards);
 
       setCases(mergedCases);
       setCards(mergedCards);
@@ -326,7 +347,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               }
             },
             onMedCards: (cloudMedCards, fromServer) => {
-              const sorted = mergeMedCardLists([], cloudMedCards);
+              const filtered = cloudMedCards.filter((c) => !isLegacyDefaultMedCard(c));
+              const sorted = mergeMedCardLists([], filtered);
               setMedCards((prev) => (fromServer ? sorted : mergeMedCardLists(prev, sorted)));
               if (fromServer) {
                 setSyncStatus('synced');

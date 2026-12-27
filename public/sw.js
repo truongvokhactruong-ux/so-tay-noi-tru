@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ntub-pwa-cache-v6';
+const CACHE_NAME = 'ntub-pwa-cache-v7';
 const CORE_ASSETS = [
   './',
   './index.html',

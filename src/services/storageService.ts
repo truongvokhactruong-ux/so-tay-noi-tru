@@ -55,12 +55,17 @@ export function saveLocalCards(cards: OralExamCard[]): void {
   }
 }
 
+export function isLegacyDefaultMedCard(card: InternalMedCard): boolean {
+  return card.id.startsWith('med-default-');
+}
+
 export function loadLocalMedCards(): InternalMedCard[] | null {
   try {
     const raw = localStorage.getItem(MED_CARDS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as InternalMedCard[]) : null;
+    if (!Array.isArray(parsed)) return null;
+    return parsed as InternalMedCard[];
   } catch {
     return null;
   }
