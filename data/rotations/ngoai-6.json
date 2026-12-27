@@ -1,12 +1,12 @@
 {
   "rotation_id": "ngoai-6",
-  "rotation_name": "Ngoại 6",
+  "rotation_name": "Ngoại 6 — Ngoại đầu cổ / hàm mặt",
   "block": "ngoai",
-  "clinical_pearl": "Thận ứ nước tắc nghẽn kèm sốt là cấp cứu ngoại niệu thực thụ (Obstructive Pyelonephritis) — giải áp nhanh bằng mở thận ra da (PCN) hoặc JJ và kháng sinh tĩnh mạch sớm.",
+  "clinical_pearl": "Hậu phẫu tuyến giáp & hàm mặt cần theo dõi sát tụ máu cổ chèn ép khí quản trong 6–24 giờ đầu, hạ Canxi máu cấp (Chvostek/Trousseau) và sức sống vạt tạo hình hàm mặt.",
   "common_procedures": [
-    "Mở niệu quản/thận ra da",
-    "Đặt lại sonde mở thận ra da bị tụt",
-    "Xử trí tiểu máu đại thể bít sonde bàng quang do K bàng quang / K cổ tử cung"
+    "Khai khí đạo / Theo dõi đường thở sau phẫu thuật hàm mặt – tuyến giáp",
+    "Xử trí tụ máu cổ cấp & hạ Canxi máu sau cắt tuyến giáp",
+    "Mở dạ dày ra da nuôi ăn"
   ],
   "sample_questions": [],
   "sample_cases": []

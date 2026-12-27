@@ -1,12 +1,12 @@
 {
   "rotation_id": "ngoai-4",
-  "rotation_name": "Ngoại 4",
+  "rotation_name": "Ngoại 4 — Ngoại ĐC/TMH",
   "block": "ngoai",
-  "clinical_pearl": "Hậu phẫu tuyến giáp cần theo dõi sát tụ máu vết mổ chèn ép khí quản trong 6–24 giờ đầu và dấu hiệu hạ Canxi máu cấp (tê môi, dấu Chvostek/Trousseau).",
+  "clinical_pearl": "Đường thở trong K thanh quản – hạ hầu có thể xấu đi đột ngột: chuẩn bị bộ khai khí đạo tại giường, đánh giá phân độ khó thở thanh quản, SpO2 và tránh khởi mê giãn cơ mù khi hẹp khe thanh môn khít.",
   "common_procedures": [
-    "Theo dõi dẫn lưu áp lực âm hậu phẫu đoạn nhũ / nạo hạch nách",
-    "Xử trí cấp cứu tụ máu cổ sau cắt tuyến giáp",
-    "Xin định hướng / Bàn giao kíp trực"
+    "Khai khí đạo (cấp cứu / dự phòng)",
+    "Mở dạ dày ra da trước xạ trị",
+    "Theo dõi chảy máu u đầu cổ / hậu phẫu thanh quản – TMH"
   ],
   "sample_questions": [],
   "sample_cases": []

@@ -1,36 +1,13 @@
 {
   "rotation_id": "ngoai-2",
-  "rotation_name": "Ngoại 2",
+  "rotation_name": "Ngoại 2 — Ngoại phụ khoa",
   "block": "ngoai",
-  "clinical_pearl": "Luôn hỏi kỹ lịch truyền thuốc sinh học gần nhất (đặc biệt Bevacizumab / Anti-VEGF) và chiếu xạ vùng chậu trước khi quyết định nối ruột thì đầu hay mở HMNT giải áp.",
+  "clinical_pearl": "Trong K phụ khoa tái phát vùng chậu, chú ý biến chứng chèn ép niệu quản 2 bên gây suy thận sau thận, ra huyết âm đạo ồ ạt, rò bàng quang/trực tràng âm đạo và huyết khối tĩnh mạch sâu.",
   "common_procedures": [
-    "Mở HMNT (dự phòng/cấp cứu)",
-    "Nối vị tràng",
-    "Sửa ống mở hỗng tràng",
-    "Phẫu thuật tắc ruột / rò tiêu hóa"
+    "Hội chẩn mở thận ra da trong K cổ tử cung xâm lấn",
+    "Mở HMNT giải áp trong K buồng trứng / rò trực tràng âm đạo",
+    "Bàn giao hậu phẫu cắt tử cung tận gốc / giảm tổng khối u"
   ],
   "sample_questions": [],
-  "sample_cases": [
-    {
-      "id": "seed-case-on-this-day-2025",
-      "createdAt": "2025-12-26T15:10:00.000Z",
-      "source": "seed",
-      "rotationId": "ngoai-2",
-      "consultDepartment": "noi-2",
-      "diseaseGroup": "tieu-hoa",
-      "procedureTemplate": "Mở HMNT (dự phòng/cấp cứu)",
-      "gender": "Nam",
-      "estimatedAge": "~59 tuổi",
-      "diagnosis": "Tắc ruột cơ học do K đại tràng sigma cT4N1M1 (di căn gan)",
-      "pathology": "Carcinôm tuyến đại tràng biệt hóa vừa",
-      "priorTreatment": "FOLFOX + Bevacizumab C4 (truyền gần nhất cách 11 ngày)",
-      "currentStatus": "Tỉnh, SH ổn (M 96, HA 125/75), bụng chướng căng, gõ vang, bí trung đại tiện 3 ngày. Cử ăn cuối >12h.",
-      "paraclinical": "CT bụng: u đại tràng sigma gây tắc hoàn toàn, manh tràng giãn 9,2 cm, không hơi tự do.",
-      "xntpSummary": "Đủ",
-      "ckbcnkSummary": "Đủ",
-      "managementDirection": "Mở HMNT đại tràng ngang kiểu quai giải áp cấp cứu (không cắt u, không nối ruột thì đầu do mới dùng Bevacizumab <4 tuần).",
-      "personalLesson": "Kinh nghiệm vàng đêm trực Ngoại 2: luôn hỏi ngày truyền Bevacizumab gần nhất và đo đường kính manh tràng trên CT để báo trực chính xác và tránh đặt stent đại tràng ở nhóm dùng Anti-VEGF.",
-      "tags": ["Tắc ruột", "Mở HMNT", "Bevacizumab", "Mẫu tham khảo"]
-    }
-  ]
+  "sample_cases": []
 }
